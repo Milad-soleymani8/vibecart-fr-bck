@@ -68,6 +68,22 @@ export async function POST(request: NextRequest) {
   try {
     const body = createProductSchema.parse(await request.json());
 
+    const brand = await prisma.brand.findUnique({
+      where: {
+        id: body.brandId,
+      },
+    });
+
+    const category = await prisma.category.findUnique({
+      where: {
+        id: body.categoryId,
+      },
+    });
+
+    console.log("BODY:", body);
+    console.log("BRAND:", brand);
+    console.log("CATEGORY:", category);
+
     const product = await createProduct(body);
 
     return NextResponse.json(formatProduct(product), {
