@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+
+import { prisma } from "@/lib/prisma";
 import { createToken } from "@/lib/auth";
+import { mergeCart } from "@/lib/cart/merge-cart";
 
 export async function POST(request: Request) {
   try {
@@ -46,6 +49,22 @@ export async function POST(request: Request) {
           status: 401,
         },
       );
+    }
+
+    /*
+      Merge guest cart into user cart
+    */
+    const cookieStore = await cookies();
+
+    const guestToken = cookieStore.get("guestToken")?.value;
+
+    if (guestToken) {
+      await mergeCart({
+        guestToken,
+        userId: user.id,
+      });
+
+      cookieStore.delete("guestToken");
     }
 
     const token = await createToken({
