@@ -1,29 +1,27 @@
-import { prisma } from "@/lib/prisma";
+import type { PrismaDb } from "@/lib/prisma-db";
+import { AppError } from "@/lib/errors";
 
-import { UpdateCartItemInput } from "@/lib/validations/cart";
-
-import { cartInclude } from "./cart-include";
-
-export async function updateCartItem(id: string, data: UpdateCartItemInput) {
-  const item = await prisma.cartItem.update({
-    where: {
-      id,
-    },
-
-    data: {
-      quantity: data.quantity,
-    },
-
-    select: {
-      cartId: true,
-    },
+export async function updateCartItem(
+  db: PrismaDb,
+  cartId: string,
+  itemId: string,
+  quantity: number,
+) {
+  const item = await db.cartItem.findFirst({
+    where: { id: itemId, cartId },
+    include: { variant: true },
   });
 
-  return prisma.cart.findUniqueOrThrow({
-    where: {
-      id: item.cartId,
-    },
+  if (!item) {
+    throw new AppError("Cart item not found.", 404);
+  }
 
-    include: cartInclude,
+  if (item.variant.stock < quantity) {
+    throw new AppError(`Only ${item.variant.stock} item(s) available.`, 409);
+  }
+
+  return db.cartItem.update({
+    where: { id: item.id },
+    data: { quantity },
   });
 }

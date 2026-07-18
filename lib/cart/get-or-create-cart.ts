@@ -1,17 +1,17 @@
-import { prisma } from "@/lib/prisma";
-
 import { cartInclude } from "./cart-include";
+
+import type { PrismaDb } from "@/lib/prisma-db";
 
 type GetOrCreateCartOptions = {
   userId?: string;
   guestToken?: string;
 };
 
-export async function getOrCreateCart({
-  userId,
-  guestToken,
-}: GetOrCreateCartOptions) {
-  const existingCart = await prisma.cart.findFirst({
+export async function getOrCreateCart(
+  db: PrismaDb,
+  { userId, guestToken }: GetOrCreateCartOptions,
+) {
+  const existingCart = await db.cart.findFirst({
     where: {
       OR: [
         ...(userId
@@ -39,7 +39,7 @@ export async function getOrCreateCart({
     return existingCart;
   }
 
-  return prisma.cart.create({
+  return db.cart.create({
     data: {
       userId,
       guestToken,

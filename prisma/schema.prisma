@@ -25,6 +25,7 @@ enum Gender {
 
 enum OrderStatus {
   PENDING
+  PAID
   PROCESSING
   SHIPPED
   DELIVERED

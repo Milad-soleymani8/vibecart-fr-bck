@@ -6,6 +6,7 @@ import { formatProduct } from "@/lib/products/format-product";
 import { getProductBySlug } from "@/lib/products/get-product-by-slug";
 import { updateProduct } from "@/lib/products/update-product";
 import { deleteProduct } from "@/lib/products/delete-product";
+import { getCurrentAdminOrThrow } from "@/lib/auth";
 
 type RouteContext = {
   params: Promise<{
@@ -47,6 +48,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
+    await getCurrentAdminOrThrow();
     const { slug } = await params;
 
     const parsed = createProductSchema.safeParse(await request.json());
@@ -89,6 +91,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
+    await getCurrentAdminOrThrow();
     const { slug } = await params;
 
     const existingProduct = await getProductBySlug(slug);

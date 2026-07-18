@@ -1,15 +1,15 @@
-import { prisma } from "@/lib/prisma";
+import type { PrismaDb } from "@/lib/prisma-db";
 
 import { cartInclude } from "./cart-include";
 
-export async function clearCart(cartId: string) {
-  await prisma.cartItem.deleteMany({
+export async function clearCart(db: PrismaDb, cartId: string) {
+  await db.cartItem.deleteMany({
     where: {
       cartId,
     },
   });
 
-  return prisma.cart.findUniqueOrThrow({
+  return db.cart.findUniqueOrThrow({
     where: {
       id: cartId,
     },

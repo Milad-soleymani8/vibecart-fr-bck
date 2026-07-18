@@ -1,23 +1,18 @@
-import { prisma } from "@/lib/prisma";
+import type { PrismaDb } from "@/lib/prisma-db";
+import { AppError } from "@/lib/errors";
 
-import { cartInclude } from "./cart-include";
-
-export async function removeCartItem(id: string) {
-  const item = await prisma.cartItem.delete({
-    where: {
-      id,
-    },
-
-    select: {
-      cartId: true,
-    },
+export async function removeCartItem(
+  db: PrismaDb,
+  cartId: string,
+  itemId: string,
+) {
+  const item = await db.cartItem.findFirst({
+    where: { id: itemId, cartId },
   });
 
-  return prisma.cart.findUniqueOrThrow({
-    where: {
-      id: item.cartId,
-    },
+  if (!item) {
+    throw new AppError("Cart item not found.", 404);
+  }
 
-    include: cartInclude,
-  });
+  return db.cartItem.delete({ where: { id: item.id } });
 }

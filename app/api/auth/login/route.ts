@@ -12,29 +12,17 @@ export async function POST(request: Request) {
 
     if (!email || !password) {
       return NextResponse.json(
-        {
-          message: "Email and password are required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Email and password are required." },
+        { status: 400 },
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: {
-        email,
-      },
-    });
+    const user = await prisma.user.findUnique({ where: { email } });
 
-    if (!user) {
+    if (!user || !user.isActive) {
       return NextResponse.json(
-        {
-          message: "Invalid email or password.",
-        },
-        {
-          status: 401,
-        },
+        { message: "Invalid email or password." },
+        { status: 401 },
       );
     }
 
@@ -42,27 +30,25 @@ export async function POST(request: Request) {
 
     if (!isPasswordCorrect) {
       return NextResponse.json(
-        {
-          message: "Invalid email or password.",
-        },
-        {
-          status: 401,
-        },
+        { message: "Invalid email or password." },
+        { status: 401 },
       );
     }
 
     /*
-      Merge guest cart into user cart
+      Merge guest cart into user cart.
+      Isolated from the outer try/catch on purpose — a merge failure
+      (e.g. rare unique-constraint race) must never block a valid login.
     */
     const cookieStore = await cookies();
-
     const guestToken = cookieStore.get("guestToken")?.value;
 
     if (guestToken) {
-      await mergeCart({
-        guestToken,
-        userId: user.id,
-      });
+      try {
+        await mergeCart({ guestToken, userId: user.id });
+      } catch (error) {
+        console.error("CART_MERGE_ERROR:", error);
+      }
 
       cookieStore.delete("guestToken");
     }
@@ -99,12 +85,8 @@ export async function POST(request: Request) {
     console.error("LOGIN_ERROR:", error);
 
     return NextResponse.json(
-      {
-        message: "Internal server error.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal server error." },
+      { status: 500 },
     );
   }
 }

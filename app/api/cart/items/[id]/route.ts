@@ -1,64 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { updateCartItemSchema } from "@/lib/validations/cart";
-
+import { getCurrentCart } from "@/lib/cart/get-current-cart";
 import { updateCartItem } from "@/lib/cart/update-cart-item";
 import { removeCartItem } from "@/lib/cart/remove-cart-item";
+import { updateCartItemSchema } from "@/lib/validations/cart";
+import { prisma } from "@/lib/prisma";
+import { AppError } from "@/lib/errors";
 
-type Context = {
-  params: Promise<{
-    id: string;
-  }>;
-};
+type RouteContext = { params: Promise<{ id: string }> };
 
-/* -------------------------------------------------------------------------- */
-/*                                  PATCH                                     */
-/* -------------------------------------------------------------------------- */
-
-export async function PATCH(request: NextRequest, context: Context) {
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    const { id } = await context.params;
+    const { id } = await params;
 
-    const body = updateCartItemSchema.parse(await request.json());
+    const parsed = updateCartItemSchema.safeParse(await request.json());
 
-    const cart = await updateCartItem(id, body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          message: "Validation failed",
+          errors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 },
+      );
+    }
 
-    return NextResponse.json(cart);
+    const cart = await getCurrentCart();
+
+    const updatedItem = await updateCartItem(
+      prisma,
+      cart.id,
+      id,
+      parsed.data.quantity,
+    );
+
+    return NextResponse.json(updatedItem);
   } catch (error) {
-    console.error("UPDATE_CART_ITEM_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("UPDATE_CART_ITEM_ERROR:", error);
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                  DELETE                                    */
-/* -------------------------------------------------------------------------- */
-
-export async function DELETE(request: NextRequest, context: Context) {
+export async function DELETE(_: Request, { params }: RouteContext) {
   try {
-    const { id } = await context.params;
+    const { id } = await params;
 
-    const cart = await removeCartItem(id);
+    const cart = await getCurrentCart();
 
-    return NextResponse.json(cart);
+    const deletedItem = await removeCartItem(prisma, cart.id, id);
+
+    return NextResponse.json(deletedItem);
   } catch (error) {
-    console.error("REMOVE_CART_ITEM_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("DELETE_CART_ITEM_ERROR:", error);
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }

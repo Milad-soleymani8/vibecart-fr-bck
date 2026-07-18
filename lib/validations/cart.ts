@@ -15,15 +15,7 @@ export const addToCartSchema = z.object({
 /* -------------------------------------------------------------------------- */
 
 export const updateCartItemSchema = z.object({
-  quantity: z.number().int().min(1),
-});
-
-/* -------------------------------------------------------------------------- */
-/*                           REMOVE CART ITEM                                 */
-/* -------------------------------------------------------------------------- */
-
-export const removeCartItemSchema = z.object({
-  cartItemId: z.string(),
+  quantity: z.number().int().min(1, "Quantity must be at least 1."),
 });
 
 /* -------------------------------------------------------------------------- */
@@ -33,5 +25,3 @@ export const removeCartItemSchema = z.object({
 export type AddToCartInput = z.infer<typeof addToCartSchema>;
 
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>;
-
-export type RemoveCartItemInput = z.infer<typeof removeCartItemSchema>;

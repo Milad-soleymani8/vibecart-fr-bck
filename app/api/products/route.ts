@@ -8,17 +8,17 @@ import { buildProductFilters } from "@/lib/products/product-filters";
 import { getProductSort } from "@/lib/products/product-sort";
 
 import { createProductSchema } from "@/lib/validations/product";
-
 import { createProduct } from "@/lib/products/create-product";
+
+import { getCurrentAdminOrThrow } from "@/lib/auth";
+import { AppError } from "@/lib/errors";
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = new URL(request.url).searchParams;
 
     const page = Math.max(Number(searchParams.get("page")) || 1, 1);
-
     const limit = Math.min(Number(searchParams.get("limit")) || 12, 50);
-
     const skip = (page - 1) * limit;
 
     const where = buildProductFilters(searchParams);
@@ -26,23 +26,16 @@ export async function GET(request: NextRequest) {
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-
         skip,
         take: limit,
-
         orderBy: getProductSort(searchParams.get("sort") ?? "newest"),
-
         include: productInclude,
       }),
-
-      prisma.product.count({
-        where,
-      }),
+      prisma.product.count({ where }),
     ]);
 
     return NextResponse.json({
       data: products.map(formatProduct),
-
       pagination: {
         page,
         limit,
@@ -52,53 +45,65 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("GET_PRODUCTS_ERROR:", error);
-
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const body = createProductSchema.parse(await request.json());
+    await getCurrentAdminOrThrow();
 
-    const brand = await prisma.brand.findUnique({
-      where: {
-        id: body.brandId,
-      },
-    });
+    const parsed = createProductSchema.safeParse(await request.json());
 
-    const category = await prisma.category.findUnique({
-      where: {
-        id: body.categoryId,
-      },
-    });
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          message: "Validation failed",
+          errors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 },
+      );
+    }
 
-    console.log("BODY:", body);
-    console.log("BRAND:", brand);
-    console.log("CATEGORY:", category);
+    const body = parsed.data;
+
+    const [brand, category] = await Promise.all([
+      prisma.brand.findUnique({ where: { id: body.brandId } }),
+      prisma.category.findUnique({ where: { id: body.categoryId } }),
+    ]);
+
+    if (!brand) {
+      return NextResponse.json(
+        { message: "Brand not found." },
+        { status: 400 },
+      );
+    }
+
+    if (!category) {
+      return NextResponse.json(
+        { message: "Category not found." },
+        { status: 400 },
+      );
+    }
 
     const product = await createProduct(body);
 
-    return NextResponse.json(formatProduct(product), {
-      status: 201,
-    });
+    return NextResponse.json(formatProduct(product), { status: 201 });
   } catch (error) {
-    console.error("CREATE_PRODUCT_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("CREATE_PRODUCT_ERROR:", error);
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }

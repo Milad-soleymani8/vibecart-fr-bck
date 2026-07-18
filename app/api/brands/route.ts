@@ -1,57 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createBrandSchema } from "@/lib/validations/brand";
-
 import { createBrand } from "@/lib/brands/create-brand";
 import { getBrands } from "@/lib/brands/get-brands";
 import { formatBrand } from "@/lib/brands/format-brand";
-
-/* -------------------------------------------------------------------------- */
-/*                                    GET                                     */
-/* -------------------------------------------------------------------------- */
+import { getCurrentAdminOrThrow } from "@/lib/auth";
+import { AppError } from "@/lib/errors";
 
 export async function GET() {
   try {
     const brands = await getBrands();
-
     return NextResponse.json(brands.map(formatBrand));
   } catch (error) {
     console.error("GET_BRANDS_ERROR:", error);
-
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                   POST                                     */
-/* -------------------------------------------------------------------------- */
-
 export async function POST(request: NextRequest) {
   try {
-    const body = createBrandSchema.parse(await request.json());
+    await getCurrentAdminOrThrow();
 
-    const brand = await createBrand(body);
+    const parsed = createBrandSchema.safeParse(await request.json());
 
-    return NextResponse.json(formatBrand(brand), {
-      status: 201,
-    });
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          message: "Validation failed",
+          errors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 },
+      );
+    }
+
+    const brand = await createBrand(parsed.data);
+
+    return NextResponse.json(formatBrand(brand), { status: 201 });
   } catch (error) {
-    console.error("CREATE_BRAND_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("CREATE_BRAND_ERROR:", error);
     return NextResponse.json(
-      {
-        message: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { message: "Internal Server Error" },
+      { status: 500 },
     );
   }
 }

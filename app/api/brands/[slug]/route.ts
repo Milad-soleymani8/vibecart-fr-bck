@@ -6,6 +6,7 @@ import { formatBrand } from "@/lib/brands/format-brand";
 import { getBrandBySlug } from "@/lib/brands/get-brand-by-slug";
 import { updateBrand } from "@/lib/brands/update-brand";
 import { deleteBrand } from "@/lib/brands/delete-brand";
+import { getCurrentAdminOrThrow } from "@/lib/auth";
 
 type RouteContext = {
   params: Promise<{
@@ -55,6 +56,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
+    await getCurrentAdminOrThrow();
     const { slug } = await params;
 
     const parsed = createBrandSchema.safeParse(await request.json());
@@ -107,6 +109,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
+    await getCurrentAdminOrThrow();
     const { slug } = await params;
 
     const existingBrand = await getBrandBySlug(slug);

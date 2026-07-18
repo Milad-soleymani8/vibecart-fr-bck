@@ -1,27 +1,15 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
 import { prisma } from "@/lib/prisma";
-import { verifyToken } from "@/lib/auth";
+import { getCurrentUserOrThrow } from "@/lib/auth";
+import { AppError } from "@/lib/errors";
 
 export async function GET() {
   try {
-    const token = (await cookies()).get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const payload = await verifyToken(token);
-
-    if (!payload) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    const currentUser = await getCurrentUserOrThrow();
 
     const user = await prisma.user.findUnique({
-      where: {
-        id: payload.id,
-      },
+      where: { id: currentUser.id },
       select: {
         id: true,
         firstName: true,
@@ -41,8 +29,14 @@ export async function GET() {
 
     return NextResponse.json(user);
   } catch (error) {
-    console.error("ME_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("ME_ERROR:", error);
     return NextResponse.json(
       { message: "Internal Server Error" },
       { status: 500 },
