@@ -6,6 +6,7 @@ import { updateAddress } from "@/lib/addresses/update-address";
 import { deleteAddress } from "@/lib/addresses/delete-address";
 import { updateAddressSchema } from "@/lib/validations/address";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -26,14 +27,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     const parsed = updateAddressSchema.safeParse(await request.json());
 
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400 },
-      );
-    }
+  return NextResponse.json(
+    { message: "Validation failed", errors: formatZodError(parsed.error) },
+    { status: 400 },
+  );
+}
 
     const address = await updateAddress(user.id, id, parsed.data);
 

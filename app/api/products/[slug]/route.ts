@@ -7,6 +7,7 @@ import { getProductBySlug } from "@/lib/products/get-product-by-slug";
 import { updateProduct } from "@/lib/products/update-product";
 import { deleteProduct } from "@/lib/products/delete-product";
 import { getCurrentAdminOrThrow } from "@/lib/auth";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = {
   params: Promise<{
@@ -55,10 +56,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten(),
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }

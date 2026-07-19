@@ -6,6 +6,7 @@ import { getOrder } from "@/lib/orders/get-order";
 import { orderInclude } from "@/lib/orders/order-include";
 import { updateOrderStatusSchema } from "@/lib/validations/order";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -69,14 +70,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Invalid data",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }
-
     const order = await prisma.order.update({
       where: { id },
       data: { status: parsed.data.status },

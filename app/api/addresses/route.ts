@@ -5,6 +5,7 @@ import { getAddresses } from "@/lib/addresses/get-addresses";
 import { createAddress } from "@/lib/addresses/create-address";
 import { addressSchema } from "@/lib/validations/address";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 export async function GET() {
   try {
@@ -35,14 +36,11 @@ export async function POST(request: NextRequest) {
     const parsed = addressSchema.safeParse(await request.json());
 
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400 },
-      );
-    }
+  return NextResponse.json(
+    { message: "Validation failed", errors: formatZodError(parsed.error) },
+    { status: 400 },
+  );
+}
 
     const address = await createAddress(user.id, parsed.data);
 

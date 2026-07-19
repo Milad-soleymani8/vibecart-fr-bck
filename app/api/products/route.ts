@@ -12,6 +12,7 @@ import { createProduct } from "@/lib/products/create-product";
 
 import { getCurrentAdminOrThrow } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 export async function GET(request: NextRequest) {
   try {
@@ -60,14 +61,10 @@ export async function POST(request: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }
-
     const body = parsed.data;
 
     const [brand, category] = await Promise.all([

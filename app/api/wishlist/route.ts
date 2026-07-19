@@ -5,6 +5,7 @@ import { getWishlist } from "@/lib/wishlist/get-wishlist";
 import { addToWishlist } from "@/lib/wishlist/add-to-wishlist";
 import { addToWishlistSchema } from "@/lib/validations/wishlist";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 export async function GET() {
   try {
@@ -36,10 +37,7 @@ export async function POST(request: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }

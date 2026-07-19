@@ -4,6 +4,7 @@ import { getCurrentUserOrThrow } from "@/lib/auth";
 import { checkout } from "@/lib/checkout/checkout";
 import { checkoutSchema } from "@/lib/validations/checkout";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 export async function POST(request: Request) {
   try {
@@ -24,10 +25,7 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Invalid checkout data.",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }

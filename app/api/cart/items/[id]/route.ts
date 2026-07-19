@@ -6,6 +6,7 @@ import { removeCartItem } from "@/lib/cart/remove-cart-item";
 import { updateCartItemSchema } from "@/lib/validations/cart";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -17,14 +18,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }
-
     const cart = await getCurrentCart();
 
     const updatedItem = await updateCartItem(

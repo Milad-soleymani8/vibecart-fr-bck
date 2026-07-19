@@ -6,6 +6,7 @@ import { formatCategory } from "@/lib/categories/format-category";
 import { getCategoryBySlug } from "@/lib/categories/get-category-by-slug";
 import { updateCategory } from "@/lib/categories/update-category";
 import { deleteCategory } from "@/lib/categories/delete-category";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = {
   params: Promise<{
@@ -61,16 +62,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten(),
-        },
-        {
-          status: 400,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
+        { status: 400 },
       );
     }
-
     const existingCategory = await getCategoryBySlug(slug);
 
     if (!existingCategory) {

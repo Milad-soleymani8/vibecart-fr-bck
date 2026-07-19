@@ -6,6 +6,7 @@ import { updateCoupon } from "@/lib/coupons/update-coupon";
 import { deleteCoupon } from "@/lib/coupons/delete-coupon";
 import { updateCouponSchema } from "@/lib/validations/coupon";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -25,15 +26,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     const parsed = updateCouponSchema.safeParse(await request.json());
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400 },
-      );
-    }
+   if (!parsed.success) {
+  return NextResponse.json(
+    { message: "Validation failed", errors: formatZodError(parsed.error) },
+    { status: 400 },
+  );
+}
 
     const coupon = await updateCoupon(id, parsed.data);
 

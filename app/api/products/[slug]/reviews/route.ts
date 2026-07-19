@@ -6,6 +6,7 @@ import { createReview } from "@/lib/reviews/create-review";
 import { createReviewSchema } from "@/lib/validations/review";
 import { getCurrentUserOrThrow } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -52,10 +53,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }

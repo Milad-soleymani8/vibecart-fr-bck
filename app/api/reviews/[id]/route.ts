@@ -6,6 +6,7 @@ import { updateReview } from "@/lib/reviews/update-review";
 import { deleteReview } from "@/lib/reviews/delete-review";
 import { updateReviewSchema } from "@/lib/validations/review";
 import { AppError } from "@/lib/errors";
+import { formatZodError } from "@/lib/validations/format-zod-error";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -27,10 +28,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          message: "Validation failed",
-          errors: parsed.error.flatten().fieldErrors,
-        },
+        { message: "Validation failed", errors: formatZodError(parsed.error) },
         { status: 400 },
       );
     }
