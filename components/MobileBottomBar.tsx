@@ -4,28 +4,42 @@ import Link from "next/link";
 import { Home, Menu, LayoutGrid, ShoppingBag, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { useCart } from "@/contexts/cart-context";
+import { useCartUI } from "@/contexts/cart-context";
+
 import { useMenu } from "@/contexts/menu-context";
+import { useAuthModal } from "@/contexts/auth-modal-context";
+import { useMe } from "@/hooks/useAuth";
+import { useCartSummary } from "@/hooks/useCart";
 
 type BottomBarItem =
   | { type: "link"; label: string; icon: LucideIcon; href: string }
   | { type: "menu"; label: string; icon: LucideIcon }
-  | { type: "cart"; label: string; icon: LucideIcon };
+  | { type: "cart"; label: string; icon: LucideIcon }
+  | { type: "account"; label: string; icon: LucideIcon };
 
 const ITEMS: BottomBarItem[] = [
   { type: "link", label: "Home", icon: Home, href: "/" },
   { type: "menu", label: "Menu", icon: Menu },
   { type: "link", label: "Shop", icon: LayoutGrid, href: "/shop" },
   { type: "cart", label: "Cart", icon: ShoppingBag },
-  { type: "link", label: "Account", icon: User, href: "/profile" },
+  { type: "account", label: "Account", icon: User },
 ];
 
 const itemClass =
   "relative flex flex-col items-center gap-1 py-2 text-foreground transition-opacity hover:opacity-70";
 
 export default function MobileBottomBar() {
-  const { cartCount, openCart } = useCart();
+  const { openCart } = useCartUI();
+  const { cartCount } = useCartSummary();
   const { openMenu } = useMenu();
+  const { openAuthModal } = useAuthModal();
+  const { data: user } = useMe();
+
+  function handleAccountClick() {
+    if (!user) {
+      openAuthModal("login");
+    }
+  }
 
   return (
     <nav
@@ -71,27 +85,62 @@ export default function MobileBottomBar() {
             );
           }
 
-          // item.type === "cart"
-          return (
-            <li key={item.label} className="flex-1">
-              <button
-                type="button"
-                onClick={openCart}
-                aria-label="Open cart"
-                className={`w-full cursor-pointer ${itemClass}`}
-              >
-                <span className="relative">
+          if (item.type === "cart") {
+            return (
+              <li key={item.label} className="flex-1">
+                <button
+                  type="button"
+                  onClick={openCart}
+                  aria-label="Open cart"
+                  className={`w-full cursor-pointer ${itemClass}`}
+                >
+                  <span className="relative">
+                    <Icon
+                      className="h-5 w-5"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    {cartCount > 0 && (
+                      <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
+                        {cartCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-medium">{item.label}</span>
+                </button>
+              </li>
+            );
+          }
+
+          // item.type === "account"
+          if (user) {
+            return (
+              <li key={item.label} className="flex-1">
+                <Link href="/profile" className={itemClass}>
                   <Icon
                     className="h-5 w-5"
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  {cartCount > 0 && (
-                    <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
-                      {cartCount}
-                    </span>
-                  )}
-                </span>
+                  <span className="text-xs font-medium">{item.label}</span>
+                </Link>
+              </li>
+            );
+          }
+
+          return (
+            <li key={item.label} className="flex-1">
+              <button
+                type="button"
+                onClick={handleAccountClick}
+                aria-label="Account"
+                className={`w-full cursor-pointer ${itemClass}`}
+              >
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span className="text-xs font-medium">{item.label}</span>
               </button>
             </li>

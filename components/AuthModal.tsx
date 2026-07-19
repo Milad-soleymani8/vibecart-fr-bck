@@ -9,24 +9,60 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useAuthModal } from "@/contexts/auth-modal-context";
+import { useLogin, useRegister } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api/client";
 
 export default function AuthModal() {
   const { isOpen, setOpen, activeTab, setActiveTab } = useAuthModal();
 
+  const login = useLogin();
+  const register = useRegister();
+
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
 
-  const [signupName, setSignupName] = useState("");
+  const [signupFirstName, setSignupFirstName] = useState("");
+  const [signupLastName, setSignupLastName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
 
-  const handleLogin = () => {
-    // handle login submit here
-  };
+  function resetForms() {
+    setLoginEmail("");
+    setLoginPassword("");
+    setSignupFirstName("");
+    setSignupLastName("");
+    setSignupEmail("");
+    setSignupPassword("");
+  }
 
-  const handleSignup = () => {
-    // handle signup submit here
-  };
+  function handleLogin() {
+    login.mutate(
+      { email: loginEmail, password: loginPassword },
+      {
+        onSuccess: () => {
+          resetForms();
+          setOpen(false);
+        },
+      },
+    );
+  }
+
+  function handleSignup() {
+    register.mutate(
+      {
+        firstName: signupFirstName,
+        lastName: signupLastName,
+        email: signupEmail,
+        password: signupPassword,
+      },
+      {
+        onSuccess: () => {
+          resetForms();
+          setOpen(false);
+        },
+      },
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
@@ -85,16 +121,24 @@ export default function AuthModal() {
                 </div>
               </div>
 
+              {login.isError && (
+                <p className="mt-3 text-sm text-red-500">
+                  {login.error instanceof ApiError
+                    ? login.error.message
+                    : "something went wrong!"}
+                </p>
+              )}
+
               <button
                 type="button"
                 onClick={handleLogin}
-                className="mt-6 w-full rounded-md bg-neutral-900 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
+                disabled={login.isPending}
+                className="mt-6 w-full rounded-md bg-neutral-900 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60"
               >
-                login
+                {login.isPending ? "..." : "login"}
               </button>
             </TabsContent>
 
-            {/* ---------------- Sign up tab ---------------- */}
             <TabsContent value="signup" className="mt-6">
               <h3 className="text-lg font-bold text-foreground">Sign-up</h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -102,17 +146,31 @@ export default function AuthModal() {
               </p>
 
               <div className="mt-5 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    value={signupName}
-                    onChange={(e) => setSignupName(e.target.value)}
-                    placeholder="John Doe"
-                    className="w-full rounded-md border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-foreground">
+                      First name
+                    </label>
+                    <input
+                      type="text"
+                      value={signupFirstName}
+                      onChange={(e) => setSignupFirstName(e.target.value)}
+                      placeholder="John"
+                      className="w-full rounded-md border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-foreground">
+                      Last name
+                    </label>
+                    <input
+                      type="text"
+                      value={signupLastName}
+                      onChange={(e) => setSignupLastName(e.target.value)}
+                      placeholder="Doe"
+                      className="w-full rounded-md border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -142,12 +200,21 @@ export default function AuthModal() {
                 </div>
               </div>
 
+              {register.isError && (
+                <p className="mt-3 text-sm text-red-500">
+                  {register.error instanceof ApiError
+                    ? register.error.message
+                    : "unknown error!"}
+                </p>
+              )}
+
               <button
                 type="button"
                 onClick={handleSignup}
-                className="mt-6 w-full rounded-md bg-neutral-900 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
+                disabled={register.isPending}
+                className="mt-6 w-full rounded-md bg-neutral-900 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60"
               >
-                login
+                {register.isPending ? "..." : "sign-up"}
               </button>
             </TabsContent>
           </Tabs>

@@ -5,12 +5,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomBar from "@/components/MobileBottomBar";
 import SideCart from "@/components/SideCart";
-import { CartProvider } from "@/contexts/cart-context";
-import { SearchProvider } from "@/contexts/search-context";
 import SearchModal from "@/components/SearchModal";
-import { AuthModalProvider } from "@/contexts/auth-modal-context";
 import AuthModal from "@/components/AuthModal";
-import { MenuProvider } from "@/contexts/menu-context";
+import { Providers } from "./providers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,21 +35,15 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <CartProvider>
-          <MenuProvider>
-            <SearchProvider>
-              <AuthModalProvider>
-                <Navbar />
-                {children}
-                <Footer />
-                <MobileBottomBar />
-                <SideCart />
-                <SearchModal />
-                <AuthModal />
-              </AuthModalProvider>
-            </SearchProvider>
-          </MenuProvider>
-        </CartProvider>
+        <Providers>
+          <Navbar />
+          {children}
+          <Footer />
+          <MobileBottomBar />
+          <SideCart />
+          <SearchModal />
+          <AuthModal />
+        </Providers>
       </body>
     </html>
   );

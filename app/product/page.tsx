@@ -14,6 +14,8 @@ import {
 import ProductAccordion from "./ProductAccordion";
 import CustomerReviews from "./CustomerReviews";
 import SimilarProducts from "./SimilarProducts";
+import { toast } from "sonner";
+import { useAddToCart } from "@/hooks/useCart";
 
 const productImages: string[] = [
   "images/product-page/perfume-1.jpg",
@@ -157,6 +159,22 @@ const QuantityStepper: React.FC<{
 
 const ProductDetail: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
+  const addToCart = useAddToCart();
+
+  // TEMPORARY: replace with the real variantId once this page is wired to
+  // GET /api/products/[slug]
+  const TEST_VARIANT_ID = "cmrlvw0mz002uu9burt7ge9yz";
+
+  function handleAddToCart() {
+    addToCart.mutate(
+      { variantId: TEST_VARIANT_ID, quantity },
+      {
+        onSuccess: () => {
+          toast.success("Added to cart.");
+        },
+      },
+    );
+  }
 
   return (
     <div className="w-full bg-white">
@@ -206,10 +224,13 @@ const ProductDetail: React.FC = () => {
               <QuantityStepper quantity={quantity} onChange={setQuantity} />
             </div>
 
-            <button className="mt-6 w-full bg-black text-white text-xs sm:text-sm font-semibold tracking-wide py-3 sm:py-4 hover:bg-neutral-800 transition-colors">
-              ADD TO CART
+            <button
+              onClick={handleAddToCart}
+              disabled={addToCart.isPending}
+              className="mt-6 w-full bg-black text-white text-xs sm:text-sm font-semibold tracking-wide py-3 sm:py-4 hover:bg-neutral-800 transition-colors disabled:opacity-60"
+            >
+              {addToCart.isPending ? "ADDING..." : "ADD TO CART"}
             </button>
-
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {benefits.map((benefit) => {
                 const Icon = benefit.icon;

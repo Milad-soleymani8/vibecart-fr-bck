@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  User,
+  User as UserIcon,
   Package,
   Undo2,
   Lock,
@@ -34,6 +34,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useLogout, useMe } from "@/hooks/useAuth";
+import type { User } from "@/types/user";
 
 /* ---------------------------------- Types ---------------------------------- */
 
@@ -56,35 +58,7 @@ interface Refund {
   reason: string;
 }
 
-interface UserProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  avatarUrl?: string;
-  address1: string;
-  address2: string;
-  city: string;
-  state: string;
-  zip: string;
-  country: string;
-}
-
 /* --------------------------------- Mock Data -------------------------------- */
-
-const initialUser: UserProfile = {
-  firstName: "Fatimah",
-  lastName: "Karimi",
-  email: "fatimah@test.com",
-  phone: "09123456789",
-  avatarUrl: "",
-  address1: "450 Maldon Rd",
-  address2: "",
-  city: "Anchorage",
-  state: "Alabama",
-  zip: "99504",
-  country: "United States",
-};
 
 const orders: Order[] = [
   {
@@ -134,7 +108,6 @@ const refunds: Refund[] = [
   },
 ];
 
-const inputClass = "";
 const labelClass = "text-sm font-medium text-foreground mb-1.5 block";
 
 /* ------------------------------ Status Badges ------------------------------ */
@@ -167,16 +140,20 @@ function RefundStatusBadge({ status }: { status: RefundStatus }) {
 
 /* ------------------------------ Profile Header ------------------------------ */
 
-function ProfileHeaderCard({ user }: { user: UserProfile }) {
-  const initials =
-    `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
+function ProfileHeaderCard({ user }: { user: User | null }) {
+  const initials = user
+    ? `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase()
+    : "";
 
   return (
     <Card>
       <CardContent className="flex flex-col items-center gap-3 py-6 sm:py-8 text-center">
         <div className="relative">
           <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border border-border">
-            <AvatarImage src={user.avatarUrl} alt={user.firstName} />
+            <AvatarImage
+              src={user?.avatar ?? undefined}
+              alt={user?.firstName}
+            />
             <AvatarFallback className="text-lg font-semibold">
               {initials}
             </AvatarFallback>
@@ -192,21 +169,20 @@ function ProfileHeaderCard({ user }: { user: UserProfile }) {
 
         <div>
           <p className="font-serif text-lg sm:text-xl font-semibold text-foreground">
-            {user.firstName} {user.lastName}
+            {user ? `${user.firstName} ${user.lastName}` : "..."}
           </p>
           <p className="text-sm text-muted-foreground mt-0.5 break-all">
-            {user.email}
+            {user?.email ?? ""}
           </p>
         </div>
       </CardContent>
     </Card>
   );
 }
-
 /* --------------------------------- Side Nav --------------------------------- */
 
 const NAV_ITEMS = [
-  { value: "profile", label: "My Profile", icon: User },
+  { value: "profile", label: "My Profile", icon: UserIcon },
   { value: "orders", label: "My Orders", icon: Package },
   { value: "refunds", label: "Refunded Orders", icon: Undo2 },
   { value: "security", label: "Change Password", icon: Lock },
@@ -240,6 +216,13 @@ function ProfileNav({ activeTab }: { activeTab: string }) {
 
 function LogoutButton() {
   const router = useRouter();
+  const logout = useLogout();
+
+  function handleLogout() {
+    logout.mutate(undefined, {
+      onSuccess: () => router.push("/"),
+    });
+  }
 
   return (
     <AlertDialog>
@@ -258,10 +241,11 @@ function LogoutButton() {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => router.push("/")}
+            onClick={handleLogout}
+            disabled={logout.isPending}
             className="bg-red-600 text-white hover:bg-red-700"
           >
-            Log Out
+            {logout.isPending ? "..." : "Log Out"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -271,12 +255,23 @@ function LogoutButton() {
 
 /* ------------------------------- Profile Info Tab ---------------------------- */
 
-function ProfileInfoTab() {
-  const [user, setUser] = useState<UserProfile>(initialUser);
+function ProfileInfoTab({ user }: { user: User | null }) {
+  const [form, setForm] = useState({
+    firstName: user?.firstName ?? "",
+    lastName: user?.lastName ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? "",
+    address1: "",
+    address2: "",
+    city: "",
+    state: "",
+    zip: "",
+    country: "",
+  });
   const [saved, setSaved] = useState(false);
 
-  const handleChange = (field: keyof UserProfile, value: string) => {
-    setUser((prev) => ({ ...prev, [field]: value }));
+  const handleChange = (field: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
     if (saved) setSaved(false);
   };
 
@@ -299,7 +294,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="firstName"
-              value={user.firstName}
+              value={form.firstName}
               onChange={(e) => handleChange("firstName", e.target.value)}
             />
           </div>
@@ -309,7 +304,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="lastName"
-              value={user.lastName}
+              value={form.lastName}
               onChange={(e) => handleChange("lastName", e.target.value)}
             />
           </div>
@@ -320,7 +315,7 @@ function ProfileInfoTab() {
             <Input
               id="email"
               type="email"
-              value={user.email}
+              value={form.email}
               onChange={(e) => handleChange("email", e.target.value)}
             />
           </div>
@@ -330,7 +325,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="phone"
-              value={user.phone}
+              value={form.phone}
               onChange={(e) => handleChange("phone", e.target.value)}
             />
           </div>
@@ -350,7 +345,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="address1"
-              value={user.address1}
+              value={form.address1}
               onChange={(e) => handleChange("address1", e.target.value)}
             />
           </div>
@@ -360,7 +355,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="address2"
-              value={user.address2}
+              value={form.address2}
               onChange={(e) => handleChange("address2", e.target.value)}
               placeholder="Optional"
             />
@@ -371,7 +366,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="city"
-              value={user.city}
+              value={form.city}
               onChange={(e) => handleChange("city", e.target.value)}
             />
           </div>
@@ -381,7 +376,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="state"
-              value={user.state}
+              value={form.state}
               onChange={(e) => handleChange("state", e.target.value)}
             />
           </div>
@@ -391,7 +386,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="zip"
-              value={user.zip}
+              value={form.zip}
               onChange={(e) => handleChange("zip", e.target.value)}
             />
           </div>
@@ -401,7 +396,7 @@ function ProfileInfoTab() {
             </Label>
             <Input
               id="country"
-              value={user.country}
+              value={form.country}
               onChange={(e) => handleChange("country", e.target.value)}
             />
           </div>
@@ -646,7 +641,15 @@ function SecurityTab() {
 
 export default function MyProfilePage() {
   const [activeTab, setActiveTab] = useState("profile");
+  const { data: user, isLoading } = useMe();
 
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
   return (
     <div className="w-full min-h-screen bg-muted/30 px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-5xl">
@@ -656,9 +659,8 @@ export default function MyProfilePage() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] lg:gap-8">
-            {/* Left column: header card + nav */}
             <div className="space-y-4 lg:sticky lg:top-8 lg:self-start">
-              <ProfileHeaderCard user={initialUser} />
+              <ProfileHeaderCard user={user ?? null} />
               <Card className="p-2">
                 <div className="relative">
                   <div className="flex flex-row items-center gap-2 overflow-x-auto scroll-smooth snap-x snap-proximity px-1 py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible lg:snap-none lg:px-0 lg:py-0">
@@ -670,10 +672,9 @@ export default function MyProfilePage() {
               </Card>
             </div>
 
-            {/* Right column: tab content */}
             <div className="min-w-0">
               <TabsContent value="profile" className="mt-0">
-                <ProfileInfoTab />
+                <ProfileInfoTab user={user ?? null} />
               </TabsContent>
               <TabsContent value="orders" className="mt-0">
                 <OrdersTab />
