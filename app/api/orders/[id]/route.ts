@@ -16,7 +16,7 @@ type RouteContext = {
 /*                                    GET                                     */
 /* -------------------------------------------------------------------------- */
 
-export async function GET({ params }: RouteContext) {
+export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const user = await getCurrentUserOrThrow();
     const { id } = await params;

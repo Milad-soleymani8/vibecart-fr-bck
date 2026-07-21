@@ -1,82 +1,33 @@
 "use client";
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { useOrder } from "@/hooks/useOrders";
+import type { Order } from "@/types/order";
 
-interface OrderItem {
-  image: string;
-  title: string;
-  size: string;
-  qty: number;
-  price: number;
-  mrp: number;
-  discountPct: number;
-}
+const OrderDetailsBar: React.FC<{ order: Order }> = ({ order }) => {
+  const fields = [
+    { label: "Order Number", value: order.orderNumber },
+    { label: "Date", value: new Date(order.createdAt).toLocaleDateString() },
+    { label: "Email", value: order.shippingEmail },
+    { label: "Total", value: `$${order.total.toFixed(2)}` },
+    {
+      label: "Payment",
+      value:
+        order.paymentMethod === "COD"
+          ? "Cash on delivery (COD)"
+          : "Online Payment",
+    },
+  ];
 
-const orderItems: OrderItem[] = [
-  {
-    image: "images/products-main/perfume-1.jpg",
-    title: "High-end fragrance collection for Males",
-    size: "300 ml",
-    qty: 1,
-    price: 320,
-    mrp: 368,
-    discountPct: 29,
-  },
-  {
-    image: "images/products-main/perfume-3.jpg",
-    title: "High-end fragrance collection for Females",
-    size: "300 ml",
-    qty: 1,
-    price: 520,
-    mrp: 770,
-    discountPct: 19,
-  },
-];
-
-const order = {
-  customerName: "Fatimah",
-  orderId: "VC-451678",
-  orderNumber: "VC-451678",
-  date: "Nov 26, 2026",
-  email: "fatimah@test.com",
-  total: 404.0,
-  payment: "Cash on delivery (COD)",
-  address: {
-    name: "Fatimah",
-    phone: "09123456789",
-    line1: "450 Maldon Rd",
-    line2: "Anchorage, Alabama",
-    zip: "99504",
-    country: "United States",
-  },
-  bill: {
-    totalMrp: 468,
-    totalDiscount: 134,
-    shipping: 50,
-    codCharges: 20,
-    subtotal: 404,
-  },
-};
-
-const orderDetailFields = [
-  { label: "Order Number", value: order.orderNumber },
-  { label: "Date", value: order.date },
-  { label: "Email", value: order.email },
-  { label: "Total", value: `$${order.total.toFixed(2)}` },
-  { label: "Payment", value: order.payment },
-];
-
-const OrderDetailsBar: React.FC = () => {
   return (
     <div className="rounded-lg border border-neutral-200 bg-white overflow-hidden">
       <div className="grid grid-cols-2 sm:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-neutral-200">
-        {orderDetailFields.map((field, i) => (
+        {fields.map((field, i) => (
           <div
             key={field.label}
             className={`px-4 sm:px-5 py-3.5 sm:py-4 ${
-              i === orderDetailFields.length - 1 &&
-              orderDetailFields.length % 2 !== 0
+              i === fields.length - 1 && fields.length % 2 !== 0
                 ? "col-span-2 sm:col-span-1"
                 : ""
             }`}
@@ -115,78 +66,90 @@ const ConfirmedMessage: React.FC = () => {
   );
 };
 
-const AddressBox: React.FC = () => {
-  const { name, phone, line1, line2, zip, country } = order.address;
+const AddressBox: React.FC<{ order: Order }> = ({ order }) => {
   return (
     <div className="rounded-lg bg-emerald-50 px-5 py-5 sm:px-6 sm:py-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <p className="font-semibold text-neutral-900">{name}</p>
-        <p className="text-sm text-neutral-700">{phone}</p>
+        <p className="font-semibold text-neutral-900">
+          {order.shippingFirstName} {order.shippingLastName}
+        </p>
+        <p className="text-sm text-neutral-700">{order.shippingPhone}</p>
       </div>
       <div className="mt-3 space-y-0.5 text-sm text-neutral-700">
-        <p>{line1}</p>
-        <p>{line2}</p>
-        <p>ZipCode: {zip}</p>
-        <p>{country}</p>
+        <p>{order.shippingAddress1}</p>
+        {order.shippingAddress2 && <p>{order.shippingAddress2}</p>}
+        <p>
+          {order.shippingCity}, {order.shippingState}
+        </p>
+        <p>ZipCode: {order.shippingZipCode}</p>
+        <p>{order.shippingCountry}</p>
       </div>
     </div>
   );
 };
 
-const ItemsBox: React.FC = () => {
-  const itemsTotal = orderItems.reduce(
-    (sum, item) => sum + item.mrp * item.qty,
-    0,
-  );
-
+const ItemsBox: React.FC<{ order: Order }> = ({ order }) => {
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-neutral-900">
-          {orderItems.length} {orderItems.length === 1 ? "Item" : "Items"}
+          {order.items.length} {order.items.length === 1 ? "Item" : "Items"}
         </h3>
         <span className="font-semibold text-neutral-900">
-          ${itemsTotal.toFixed(0)}
+          ${order.subtotal.toFixed(0)}
         </span>
       </div>
 
       <div className="mt-5 space-y-5">
-        {orderItems.map((item, i) => (
-          <div key={i} className="flex gap-3.5">
-            <img
-              src={item.image}
-              alt={item.title}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-neutral-900 leading-snug">
-                {item.title}
-              </p>
-              <p className="text-xs text-neutral-500 mt-1">
-                {item.size} &bull; Qty {item.qty}
-              </p>
-              <p className="text-sm mt-1.5 flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-neutral-900">
-                  ${item.price}
-                </span>
-                <span className="text-neutral-400 line-through">
-                  ${item.mrp}
-                </span>
-                <span className="text-emerald-600 font-medium text-xs">
-                  {item.discountPct}% OFF
-                </span>
-              </p>
+        {order.items.map((item) => {
+          const image = item.variant.product.images[0]?.image;
+          const discountPct = item.variant.discountPercent;
+
+          return (
+            <div key={item.id} className="flex gap-3.5">
+              {image && (
+                <img
+                  src={image}
+                  alt={item.productTitle}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-neutral-900 leading-snug">
+                  {item.productTitle}
+                </p>
+                <p className="text-xs text-neutral-500 mt-1">
+                  {item.variantName} &bull; Qty {item.quantity}
+                </p>
+                <p className="text-sm mt-1.5 flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-neutral-900">
+                    ${item.unitPrice.toFixed(2)}
+                  </span>
+                  {item.variant.originalPrice > item.unitPrice && (
+                    <span className="text-neutral-400 line-through">
+                      ${item.variant.originalPrice.toFixed(2)}
+                    </span>
+                  )}
+                  {discountPct > 0 && (
+                    <span className="text-emerald-600 font-medium text-xs">
+                      {discountPct}% OFF
+                    </span>
+                  )}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 };
 
-const BillDetails: React.FC = () => {
-  const { totalMrp, totalDiscount, shipping, codCharges, subtotal } =
-    order.bill;
+const BillDetails: React.FC<{ order: Order }> = ({ order }) => {
+  const totalMrp = order.items.reduce(
+    (sum, item) => sum + item.variant.originalPrice * item.quantity,
+    0,
+  );
 
   return (
     <div className="rounded-lg bg-emerald-50 p-5 sm:p-6 lg:sticky lg:top-8">
@@ -197,25 +160,29 @@ const BillDetails: React.FC = () => {
       <div className="mt-4 space-y-2.5 text-sm">
         <div className="flex items-center justify-between text-neutral-700">
           <span>Total MRP</span>
-          <span className="text-neutral-900">${totalMrp}</span>
+          <span className="text-neutral-900">${totalMrp.toFixed(2)}</span>
         </div>
-        <div className="flex items-center justify-between text-emerald-600">
-          <span>Total Discount</span>
-          <span>&minus;${totalDiscount}</span>
-        </div>
+        {order.discount > 0 && (
+          <div className="flex items-center justify-between text-emerald-600">
+            <span>Total Discount</span>
+            <span>&minus;${order.discount.toFixed(2)}</span>
+          </div>
+        )}
         <div className="flex items-center justify-between text-neutral-700">
           <span>Shipping</span>
-          <span className="text-neutral-900">${shipping}</span>
-        </div>
-        <div className="flex items-center justify-between text-neutral-700">
-          <span>COD Charges</span>
-          <span className="text-neutral-900">${codCharges}</span>
+          <span className="text-neutral-900">
+            {order.shippingCost > 0
+              ? `$${order.shippingCost.toFixed(2)}`
+              : "Free"}
+          </span>
         </div>
       </div>
 
       <div className="mt-3 pt-3 border-t border-emerald-200 flex items-center justify-between">
-        <span className="font-semibold text-neutral-900">Subtotal</span>
-        <span className="font-semibold text-neutral-900">${subtotal}</span>
+        <span className="font-semibold text-neutral-900">Total</span>
+        <span className="font-semibold text-neutral-900">
+          ${order.total.toFixed(2)}
+        </span>
       </div>
 
       <button
@@ -230,11 +197,30 @@ const BillDetails: React.FC = () => {
 
 const OrderSuccessPage: React.FC = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get("id") ?? "";
+
+  const { data: order, isLoading, isError } = useOrder(orderId);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-neutral-500">Loading...</p>
+      </div>
+    );
+  }
+
+  if (isError || !order) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-neutral-500">Order not found.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-h-screen bg-neutral-100 py-6 sm:py-10 px-3.5 sm:px-6">
       <div className="w-full max-w-5xl mx-auto rounded-xl border border-neutral-200 bg-white shadow-sm p-5 sm:p-8 lg:p-10">
-        {/* Back link */}
         <button
           onClick={() => router.push("/")}
           className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition-colors"
@@ -243,30 +229,27 @@ const OrderSuccessPage: React.FC = () => {
           Home
         </button>
 
-        {/* Heading */}
         <div className="text-center mt-6 sm:mt-8">
           <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl text-neutral-900 tracking-tight">
-            THANK YOU {order.customerName}
+            THANK YOU {order.shippingFirstName}
           </h1>
           <p className="mt-2 text-sm text-neutral-500">
-            Order ID: {order.orderId}
+            Order ID: {order.orderNumber}
           </p>
         </div>
 
-        {/* Order details bar */}
         <div className="mt-6 sm:mt-8">
-          <OrderDetailsBar />
+          <OrderDetailsBar order={order} />
         </div>
 
-        {/* Main content */}
         <div className="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 sm:gap-8 items-start">
           <div className="space-y-6">
             <ConfirmedMessage />
-            <AddressBox />
-            <ItemsBox />
+            <AddressBox order={order} />
+            <ItemsBox order={order} />
           </div>
 
-          <BillDetails />
+          <BillDetails order={order} />
         </div>
       </div>
     </div>

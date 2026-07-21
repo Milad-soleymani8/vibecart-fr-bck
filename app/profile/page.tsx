@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   User as UserIcon,
@@ -34,8 +34,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useLogout, useMe } from "@/hooks/useAuth";
+import {
+  useLogout,
+  useMe,
+  useUpdatePassword,
+  useUpdateProfile,
+} from "@/hooks/useAuth";
 import type { User } from "@/types/user";
+import {
+  useAddresses,
+  useCreateAddress,
+  useUpdateAddress,
+} from "@/hooks/useAddresses";
 
 /* ---------------------------------- Types ---------------------------------- */
 
@@ -256,6 +266,9 @@ function LogoutButton() {
 /* ------------------------------- Profile Info Tab ---------------------------- */
 
 function ProfileInfoTab({ user }: { user: User | null }) {
+  const { data: addresses } = useAddresses();
+  const defaultAddress = addresses?.[0] ?? null;
+
   const [form, setForm] = useState({
     firstName: user?.firstName ?? "",
     lastName: user?.lastName ?? "",
@@ -268,16 +281,92 @@ function ProfileInfoTab({ user }: { user: User | null }) {
     zip: "",
     country: "",
   });
+
+  const [addressLoaded, setAddressLoaded] = useState(false);
+
+  useEffect(() => {
+    if (defaultAddress && !addressLoaded) {
+      setForm((prev) => ({
+        ...prev,
+        address1: defaultAddress.addressLine1,
+        address2: defaultAddress.addressLine2 ?? "",
+        city: defaultAddress.city,
+        state: defaultAddress.state,
+        zip: defaultAddress.zipCode,
+        country: defaultAddress.country,
+      }));
+      setAddressLoaded(true);
+    }
+  }, [defaultAddress, addressLoaded]);
+
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const updateProfile = useUpdateProfile();
+  const createAddress = useCreateAddress();
+  const updateAddress = useUpdateAddress();
 
   const handleChange = (field: keyof typeof form, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (saved) setSaved(false);
   };
 
-  const handleSave = () => {
-    setSaved(true);
-  };
+  const hasAddressInput = Boolean(
+    form.address1.trim() ||
+    form.city.trim() ||
+    form.state.trim() ||
+    form.zip.trim(),
+  );
+
+  async function handleSave() {
+    setSaving(true);
+    setError(null);
+
+    try {
+      const tasks: Promise<unknown>[] = [
+        updateProfile.mutateAsync({
+          firstName: form.firstName,
+          lastName: form.lastName,
+          email: form.email,
+          phone: form.phone,
+        }),
+      ];
+
+      if (hasAddressInput) {
+        const addressPayload = {
+          firstName: form.firstName,
+          lastName: form.lastName,
+          email: form.email,
+          phone: form.phone,
+          country: form.country,
+          state: form.state,
+          city: form.city,
+          zipCode: form.zip,
+          addressLine1: form.address1,
+          addressLine2: form.address2 || undefined,
+          isDefault: true,
+        };
+
+        tasks.push(
+          defaultAddress
+            ? updateAddress.mutateAsync({
+                id: defaultAddress.id,
+                payload: addressPayload,
+              })
+            : createAddress.mutateAsync(addressPayload),
+        );
+      }
+
+      await Promise.all(tasks);
+
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <Card>
@@ -403,12 +492,14 @@ function ProfileInfoTab({ user }: { user: User | null }) {
         </div>
 
         <div className="mt-6 flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-end">
+          {error && <p className="text-sm text-red-600">{error}</p>}
           {saved && <p className="text-sm text-emerald-600">Changes saved.</p>}
           <Button
             onClick={handleSave}
+            disabled={saving}
             className="w-full bg-coral text-coral-foreground hover:opacity-90 sm:w-auto"
           >
-            Save Changes
+            {saving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </CardContent>
@@ -565,26 +656,26 @@ function SecurityTab() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-
-  const handleUpdatePassword = () => {
-    setSuccess(false);
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setError("Please fill in all fields.");
-      return;
-    }
-    if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError("New password and confirmation do not match.");
-      return;
-    }
+  const updatePasswordMutation = useUpdatePassword();
+  const handleUpdatePassword = async () => {
     setError(null);
-    setSuccess(true);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    setSuccess(false);
+
+    try {
+      await updatePasswordMutation.mutateAsync({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+
+      setSuccess(true);
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      setError(error.message);
+    }
   };
 
   return (

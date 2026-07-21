@@ -5,6 +5,8 @@ import type {
   RegisterPayload,
   User,
 } from "@/types/user";
+import type { UpdateProfileInput } from "@/lib/validations/profile";
+import type { UpdatePasswordInput } from "@/lib/validations/profile";
 
 export function login(payload: LoginPayload) {
   return apiFetch<AuthResponse>("/api/auth/login", {
@@ -35,4 +37,17 @@ export async function getMe(): Promise<User | null> {
     }
     throw error;
   }
+}
+export function updateProfile(payload: UpdateProfileInput) {
+  return apiFetch<User>("/api/auth/me", {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function updatePassword(payload: UpdatePasswordInput) {
+  return apiFetch<{ message: string }>("/api/auth/me", {
+    method: "PUT",
+    body: payload,
+  });
 }

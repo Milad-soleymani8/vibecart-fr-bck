@@ -7,12 +7,12 @@ import { OrderStatus, PaymentMethod } from "@/lib/generated/prisma/client";
 /* -------------------------------------------------------------------------- */
 
 export const createOrderSchema = z.object({
-  paymentMethod: z.nativeEnum(PaymentMethod),
+  paymentMethod: z.enum(PaymentMethod),
 
   shippingFirstName: z.string().min(1),
   shippingLastName: z.string().min(1),
 
-  shippingEmail: z.string().email(),
+  shippingEmail: z.email(),
   shippingPhone: z.string().min(5),
 
   shippingCountry: z.string().min(1),
