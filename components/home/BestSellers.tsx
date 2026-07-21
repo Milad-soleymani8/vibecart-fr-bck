@@ -148,7 +148,7 @@ export default function BestSellers() {
         </div>
 
         <div className="mt-7 flex justify-center">
-          <button className="h-12 w-full max-w-xs rounded-xl border-2 border-black font-serif text-[15px] uppercase transition-colors hover:bg-black hover:text-white">
+          <button className="h-12 w-full max-w-xs rounded-xl border-2 border-black font-serif text-[15px] uppercase transition-colors duration-500 hover:bg-black hover:text-white">
             View All
           </button>
         </div>

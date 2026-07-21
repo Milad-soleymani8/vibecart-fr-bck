@@ -2,38 +2,25 @@
 
 import { X } from "lucide-react";
 import { useProductFilter } from "@/contexts/product-filter-context";
-
-const CATEGORY_OPTIONS = [
-  { label: "Bath & Body", value: "bath-body", count: 45 },
-  { label: "Candles", value: "candles", count: 1 },
-  { label: "Cosmetics", value: "cosmetics", count: 8 },
-  { label: "Fragrance", value: "fragrance", count: 73 },
-  { label: "Hair Care", value: "hair-care", count: 2 },
-  { label: "Lip Care", value: "lip-care", count: 3 },
-];
-
-const PRODUCT_TYPE_OPTIONS = [
-  { label: "Attar", value: "attar", count: 1 },
-  { label: "Attar Set", value: "attar-set", count: 1 },
-  { label: "Body Deo - 150ml", value: "body-deo-150ml", count: 4 },
-  { label: "Body Lotion - 200ml", value: "body-lotion-200ml", count: 7 },
-  { label: "Body Mist - 150ml", value: "body-mist-150ml", count: 4 },
-  { label: "Candle Gift set", value: "candle-gift-set", count: 1 },
-];
+import { useCategories } from "@/hooks/useCategories";
+import { useBrands } from "@/hooks/useBrands";
 
 const AVAILABILITY_OPTIONS = [
-  { label: "In stock", value: "in-stock", count: 148 },
-  { label: "Out of stock", value: "out-of-stock", count: 9 },
+  { label: "In stock", value: "in-stock" },
+  { label: "Out of stock", value: "out-of-stock" },
+];
+const GENDER_OPTIONS = [
+  { label: "Men", value: "MEN" },
+  { label: "Women", value: "WOMEN" },
+  { label: "Unisex", value: "UNISEX" },
 ];
 
 function CheckboxRow({
   label,
-  count,
   checked,
   onChange,
 }: {
   label: string;
-  count: number;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -45,9 +32,7 @@ function CheckboxRow({
         onChange={onChange}
         className="h-4 w-4 shrink-0 rounded border-border accent-neutral-900"
       />
-      <span>
-        {label} <span className="text-muted-foreground">({count})</span>
-      </span>
+      <span>{label}</span>
     </label>
   );
 }
@@ -85,17 +70,22 @@ export default function FilterModal() {
     draftFilters,
     setDraftPriceRange,
     toggleDraftCategory,
-    toggleDraftProductType,
+    toggleDraftBrand,
     toggleDraftAvailability,
     resetPriceDraft,
     resetCategoryDraft,
-    resetProductTypeDraft,
+    resetBrandDraft,
     resetAvailabilityDraft,
     applyFilters,
     clearAllFilters,
+    toggleDraftGender,
+    resetGenderDraft,
     priceMin,
     priceMax,
   } = useProductFilter();
+
+  const { data: categories } = useCategories();
+  const { data: brands } = useBrands();
 
   if (!isFilterOpen) return null;
 
@@ -103,13 +93,10 @@ export default function FilterModal() {
   const lowPercent = ((low - priceMin) / (priceMax - priceMin)) * 100;
   const highPercent = ((high - priceMin) / (priceMax - priceMin)) * 100;
 
-  const handleLowChange = (value: number) => {
+  const handleLowChange = (value: number) =>
     setDraftPriceRange([Math.min(value, high), high]);
-  };
-
-  const handleHighChange = (value: number) => {
+  const handleHighChange = (value: number) =>
     setDraftPriceRange([low, Math.max(value, low)]);
-  };
 
   return (
     <div
@@ -120,7 +107,6 @@ export default function FilterModal() {
         className="w-full max-w-4xl rounded-lg bg-background shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 pt-6 sm:px-8 sm:pt-8">
           <h2 className="font-serif text-xl font-bold text-foreground sm:text-2xl">
             Filters
@@ -135,9 +121,7 @@ export default function FilterModal() {
           </button>
         </div>
 
-        {/* Columns */}
-        <div className="grid grid-cols-1 gap-8 px-5 pt-6 sm:grid-cols-2 sm:px-8 md:grid-cols-4">
-          {/* Price */}
+        <div className="grid grid-cols-1 gap-8 px-5 pt-6 sm:grid-cols-2 sm:px-8 md:grid-cols-5">
           <FilterColumn title="Price" onReset={resetPriceDraft}>
             <div className="relative mt-4 h-1 w-full">
               <div className="absolute h-1 w-full rounded-full bg-neutral-200" />
@@ -170,44 +154,49 @@ export default function FilterModal() {
             </p>
           </FilterColumn>
 
-          {/* Category */}
           <FilterColumn title="Category" onReset={resetCategoryDraft}>
             <div className="flex flex-col">
-              {CATEGORY_OPTIONS.map((opt) => (
+              {(categories ?? []).map((c) => (
                 <CheckboxRow
-                  key={opt.value}
-                  label={opt.label}
-                  count={opt.count}
-                  checked={draftFilters.categories.includes(opt.value)}
-                  onChange={() => toggleDraftCategory(opt.value)}
+                  key={c.id}
+                  label={c.name}
+                  checked={draftFilters.categories.includes(c.slug)}
+                  onChange={() => toggleDraftCategory(c.slug)}
                 />
               ))}
             </div>
           </FilterColumn>
 
-          {/* Product type */}
-          <FilterColumn title="Product type" onReset={resetProductTypeDraft}>
+          <FilterColumn title="Brand" onReset={resetBrandDraft}>
             <div className="flex flex-col">
-              {PRODUCT_TYPE_OPTIONS.map((opt) => (
+              {(brands ?? []).map((b) => (
                 <CheckboxRow
-                  key={opt.value}
-                  label={opt.label}
-                  count={opt.count}
-                  checked={draftFilters.productTypes.includes(opt.value)}
-                  onChange={() => toggleDraftProductType(opt.value)}
+                  key={b.id}
+                  label={b.name}
+                  checked={draftFilters.brands.includes(b.slug)}
+                  onChange={() => toggleDraftBrand(b.slug)}
                 />
               ))}
             </div>
           </FilterColumn>
-
-          {/* Availability */}
+          <FilterColumn title="Gender" onReset={resetGenderDraft}>
+            <div className="flex flex-col">
+              {GENDER_OPTIONS.map((opt) => (
+                <CheckboxRow
+                  key={opt.value}
+                  label={opt.label}
+                  checked={draftFilters.genders.includes(opt.value)}
+                  onChange={() => toggleDraftGender(opt.value)}
+                />
+              ))}
+            </div>
+          </FilterColumn>
           <FilterColumn title="Availability" onReset={resetAvailabilityDraft}>
             <div className="flex flex-col">
               {AVAILABILITY_OPTIONS.map((opt) => (
                 <CheckboxRow
                   key={opt.value}
                   label={opt.label}
-                  count={opt.count}
                   checked={draftFilters.availability.includes(opt.value)}
                   onChange={() => toggleDraftAvailability(opt.value)}
                 />
@@ -216,7 +205,6 @@ export default function FilterModal() {
           </FilterColumn>
         </div>
 
-        {/* Footer */}
         <div className="mt-8 flex items-center justify-between px-5 pb-6 sm:px-8 sm:pb-8">
           <button
             type="button"

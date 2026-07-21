@@ -1,27 +1,22 @@
 "use client";
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
+import { useParams } from "next/navigation";
 import useEmblaCarousel from "embla-carousel-react";
 import {
   Star,
   StarHalf,
-  Minus,
-  Plus,
   Clock,
   ShieldCheck,
   Droplet,
   MapPin,
 } from "lucide-react";
+import { toast } from "sonner";
 import ProductAccordion from "./ProductAccordion";
 import CustomerReviews from "./CustomerReviews";
 import SimilarProducts from "./SimilarProducts";
-import { toast } from "sonner";
+import { useProduct } from "@/hooks/useProducts";
 import { useAddToCart } from "@/hooks/useCart";
-
-const productImages: string[] = [
-  "images/product-page/perfume-1.jpg",
-  "images/product-page/perfume-2.png",
-  "images/product-page/perfume-3.png",
-];
+import type { Product, ProductVariant } from "@/types/product";
 
 const benefits = [
   { icon: Clock, label: "LONG-LASTING" },
@@ -62,8 +57,16 @@ const PromoBanner: React.FC = () => {
   );
 };
 
-const ProductImageCarousel: React.FC = () => {
+const ProductImageCarousel: React.FC<{ images: Product["images"] }> = ({
+  images,
+}) => {
   const [emblaRef] = useEmblaCarousel({ loop: false, align: "start" });
+
+  if (images.length === 0) {
+    return (
+      <div className="max-sm:h-[516px] w-[516px] h-[580px] max-w-full bg-neutral-100 mx-auto lg:mx-0" />
+    );
+  }
 
   return (
     <div
@@ -71,14 +74,14 @@ const ProductImageCarousel: React.FC = () => {
       ref={emblaRef}
     >
       <div className="flex h-full">
-        {productImages.map((src, i) => (
+        {images.map((img) => (
           <div
-            key={i}
+            key={img.id}
             className="flex-[0_0_100%] h-full flex items-center justify-center"
           >
             <img
-              src={src}
-              alt={`Product view ${i + 1}`}
+              src={img.image}
+              alt={img.alt ?? "Product image"}
               className="w-full h-full object-fill"
             />
           </div>
@@ -119,55 +122,53 @@ const StarRating: React.FC<{ rating: number }> = ({ rating }) => {
   );
 };
 
-const QuantityStepper: React.FC<{
-  quantity: number;
-  onChange: (q: number) => void;
-}> = ({ quantity, onChange }) => {
-  const decrement = useCallback(() => {
-    onChange(Math.max(1, quantity - 1));
-  }, [quantity, onChange]);
-
-  const increment = useCallback(() => {
-    onChange(quantity + 1);
-  }, [quantity, onChange]);
-
-  const boxClass =
-    "w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center border border-neutral-300 text-neutral-800";
+const VariantSelector: React.FC<{
+  variants: ProductVariant[];
+  selected: ProductVariant | null;
+  onSelect: (variant: ProductVariant) => void;
+}> = ({ variants, selected, onSelect }) => {
+  if (variants.length <= 1) return null;
 
   return (
-    <div className="flex items-stretch">
-      <button
-        onClick={decrement}
-        aria-label="Decrease quantity"
-        className={`${boxClass} border-r-0 hover:bg-neutral-100`}
-      >
-        <Minus size={14} className="sm:w-4 sm:h-4" />
-      </button>
-      <div className={`${boxClass} font-medium text-sm sm:text-base`}>
-        {quantity}
-      </div>
-      <button
-        onClick={increment}
-        aria-label="Increase quantity"
-        className={`${boxClass} border-l-0 hover:bg-neutral-100`}
-      >
-        <Plus size={14} className="sm:w-4 sm:h-4" />
-      </button>
+    <div className="flex flex-wrap gap-2">
+      {variants.map((variant) => (
+        <button
+          key={variant.id}
+          type="button"
+          onClick={() => onSelect(variant)}
+          disabled={variant.stock === 0}
+          className={`px-4 py-2 text-sm border rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            selected?.id === variant.id
+              ? "border-black bg-black text-white"
+              : "border-neutral-300 text-neutral-800 hover:border-black"
+          }`}
+        >
+          {variant.size}
+        </button>
+      ))}
     </div>
   );
 };
 
-const ProductDetail: React.FC = () => {
-  const [quantity, setQuantity] = useState(1);
+export default function ProductDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params.slug;
+
+  const { data: product, isLoading, isError } = useProduct(slug);
   const addToCart = useAddToCart();
 
-  // TEMPORARY: replace with the real variantId once this page is wired to
-  // GET /api/products/[slug]
-  const TEST_VARIANT_ID = "cmrlvw0mz002uu9burt7ge9yz";
+  const [quantity, setQuantity] = useState(1);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
+    null,
+  );
+
+  const activeVariant = selectedVariant ?? product?.defaultVariant ?? null;
 
   function handleAddToCart() {
+    if (!activeVariant) return;
+
     addToCart.mutate(
-      { variantId: TEST_VARIANT_ID, quantity },
+      { variantId: activeVariant.id, quantity },
       {
         onSuccess: () => {
           toast.success("Added to cart.");
@@ -176,30 +177,47 @@ const ProductDetail: React.FC = () => {
     );
   }
 
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <p className="text-sm text-neutral-500">Loading...</p>
+      </div>
+    );
+  }
+
+  if (isError || !product) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <p className="text-sm text-neutral-500">Product not found.</p>
+      </div>
+    );
+  }
+
+  const outOfStock = !activeVariant || activeVariant.stock === 0;
+
   return (
     <div className="w-full bg-white">
       <PromoBanner />
-
       <section className="max-w-6xl mx-auto px-6 pt-4 sm:px-6 lg:px-10">
         <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-16">
-          <ProductImageCarousel />
+          <ProductImageCarousel images={product.images} />
 
           <div className="w-full max-w-[516px]">
             <h1 className="font-serif text-xl sm:text-3xl text-neutral-900">
-              COCO NOIR CHANNEL PARIS
+              {product.title}
             </h1>
 
             <p className="mt-2 text-xs sm:text-sm text-slate-500 tracking-wide">
-              MEN
+              {product.gender}
             </p>
 
             <div className="mt-3 flex items-center gap-2">
-              <StarRating rating={4.4} />
+              <StarRating rating={product.averageRating} />
               <span className="text-xs sm:text-sm font-medium text-neutral-800">
-                4.4
+                {product.averageRating.toFixed(1)}
               </span>
               <span className="text-xs sm:text-sm text-slate-500">
-                (1221 reviews)
+                ({product.reviewCount} reviews)
               </span>
             </div>
 
@@ -207,30 +225,62 @@ const ProductDetail: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 sm:gap-3">
                   <span className="text-2xl sm:text-3xl font-bold text-neutral-900">
-                    $525
+                    $
+                    {(
+                      activeVariant?.price ??
+                      product.displayPrice ??
+                      0
+                    ).toFixed(2)}
                   </span>
-                  <span className="text-base sm:text-lg text-slate-400 line-through">
-                    $860
-                  </span>
-                  <span className="text-base sm:text-lg font-semibold text-red-500">
-                    -39%
-                  </span>
+                  {(activeVariant?.originalPrice ??
+                  product.displayOriginalPrice) ? (
+                    <span className="text-base sm:text-lg text-slate-400 line-through">
+                      $
+                      {(
+                        activeVariant?.originalPrice ??
+                        product.displayOriginalPrice
+                      )?.toFixed(2)}
+                    </span>
+                  ) : null}
+                  {(activeVariant?.discountPercent ??
+                    product.displayDiscountPercent) > 0 ? (
+                    <span className="text-base sm:text-lg font-semibold text-red-500">
+                      -
+                      {activeVariant?.discountPercent ??
+                        product.displayDiscountPercent}
+                      %
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
                   Inclusive of all taxes
                 </p>
               </div>
+            </div>
 
-              <QuantityStepper quantity={quantity} onChange={setQuantity} />
+            <div className="mt-4">
+              <VariantSelector
+                variants={product.variants}
+                selected={activeVariant}
+                onSelect={(variant) => {
+                  setSelectedVariant(variant);
+                  setQuantity(1);
+                }}
+              />
             </div>
 
             <button
               onClick={handleAddToCart}
-              disabled={addToCart.isPending}
+              disabled={addToCart.isPending || outOfStock}
               className="mt-6 w-full bg-black text-white text-xs sm:text-sm font-semibold tracking-wide py-3 sm:py-4 hover:bg-neutral-800 transition-colors disabled:opacity-60"
             >
-              {addToCart.isPending ? "ADDING..." : "ADD TO CART"}
+              {outOfStock
+                ? "OUT OF STOCK"
+                : addToCart.isPending
+                  ? "ADDING..."
+                  : "ADD TO CART"}
             </button>
+
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {benefits.map((benefit) => {
                 const Icon = benefit.icon;
@@ -252,12 +302,13 @@ const ProductDetail: React.FC = () => {
             </div>
           </div>
         </div>
-        <ProductAccordion />
-        <CustomerReviews />
+        <ProductAccordion product={product} />
+        <CustomerReviews slug={slug} />
       </section>
-      <SimilarProducts />
+      <SimilarProducts
+        categoryId={product.category.id}
+        excludeId={product.id}
+      />
     </div>
   );
-};
-
-export default ProductDetail;
+}

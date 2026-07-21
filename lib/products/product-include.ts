@@ -19,6 +19,12 @@ export const productInclude = {
       price: "asc" as const,
     },
   },
+
+  faqs: {
+    orderBy: {
+      createdAt: "asc" as const,
+    },
+  },
 } satisfies Prisma.ProductInclude;
 
 export type ProductWithRelations = Prisma.ProductGetPayload<{
