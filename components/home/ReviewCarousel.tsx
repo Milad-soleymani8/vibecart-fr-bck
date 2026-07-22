@@ -2,103 +2,38 @@
 import React, { useState } from "react";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { CiInstagram } from "react-icons/ci";
-
-interface Testimonial {
-  name: string;
-  instagram: string;
-  image: string;
-  rating: number;
-  comment: string;
-}
-
-const testimonials: Testimonial[] = [
-  {
-    name: "Elmira Khakpoor",
-    instagram: "Elmira_khakpoor",
-    image:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "VIBECART has set a new standard in the fragrance market, offering scents that feel both luxurious and personal.",
-  },
-  {
-    name: "Sarah Mitchell",
-    instagram: "sarah.mitchell",
-    image:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "The quality is unmatched. Every product feels like it was crafted just for me, and the packaging is stunning.",
-  },
-  {
-    name: "James Carter",
-    instagram: "jamescarter_",
-    image:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop",
-    rating: 4,
-    comment:
-      "Great value for the quality you get. My skin has never felt better since switching to VIBECART products.",
-  },
-  {
-    name: "Priya Sharma",
-    instagram: "priya.sharma",
-    image:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "I'm obsessed with the fragrance collection. Compliments every single time I wear it out.",
-  },
-  {
-    name: "David Nguyen",
-    instagram: "davidnguyen",
-    image:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "Cruelty-free and effective — exactly what I was looking for. VIBECART has earned a loyal customer in me.",
-  },
-  {
-    name: "Olivia Bennett",
-    instagram: "olivia.bennett",
-    image:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop",
-    rating: 4,
-    comment:
-      "Affordable luxury done right. The bath and body range smells incredible and lasts all day long.",
-  },
-  {
-    name: "Marcus Lee",
-    instagram: "marcus.lee",
-    image:
-      "https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "Gender neutral scents that actually smell amazing on everyone. VIBECART gets it right every time.",
-  },
-  {
-    name: "Isabella Rossi",
-    instagram: "isabella.rossi",
-    image:
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&h=400&fit=crop",
-    rating: 5,
-    comment:
-      "From the first spritz I was hooked. The customer service is just as wonderful as the products themselves.",
-  },
-];
+import { useActiveTestimonials } from "@/hooks/useTestimonials";
 
 const ReviewCarousel: React.FC = () => {
+  const { data: testimonials, isPending } = useActiveTestimonials();
   const [index, setIndex] = useState(0);
 
-  const total = testimonials.length;
-  const current = testimonials[index];
+  const total = testimonials?.length ?? 0;
+  const current = testimonials?.[index];
 
   const goPrev = () => {
+    if (total === 0) return;
     setIndex((prev) => (prev === 0 ? total - 1 : prev - 1));
   };
 
   const goNext = () => {
+    if (total === 0) return;
     setIndex((prev) => (prev === total - 1 ? 0 : prev + 1));
   };
+
+  if (isPending) {
+    return (
+      <section className="w-full bg-white py-12 px-4 sm:px-6 lg:px-10">
+        <div className="h-8 w-80 mx-auto mb-10 bg-neutral-100 animate-pulse rounded" />
+        <div className="max-w-2xl mx-auto flex flex-col items-center">
+          <div className="w-[200px] h-[200px] rounded-full bg-neutral-100 animate-pulse" />
+          <div className="mt-6 h-24 w-full max-w-md bg-neutral-100 animate-pulse rounded" />
+        </div>
+      </section>
+    );
+  }
+
+  if (!testimonials || testimonials.length === 0 || !current) return null;
 
   return (
     <section className="w-full bg-white py-12 px-4 sm:px-6 lg:px-10">
@@ -119,11 +54,13 @@ const ReviewCarousel: React.FC = () => {
         <div className="flex flex-col items-center text-center w-full px-4 sm:px-6">
           {/* Profile image */}
           <div className="w-[200px] h-[200px] max-w-[45vw] max-h-[45vw] sm:max-w-none sm:max-h-none rounded-full overflow-hidden border border-neutral-200">
-            <img
-              src={current.image}
-              alt={current.name}
-              className="w-full h-full object-cover"
-            />
+            {current.image && (
+              <img
+                src={current.image}
+                alt={current.name}
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
 
           {/* Stars */}
@@ -152,10 +89,12 @@ const ReviewCarousel: React.FC = () => {
           </p>
 
           {/* Instagram */}
-          <div className="mt-1 flex items-center gap-1 text-sm text-slate-400">
-            <CiInstagram size={14} />
-            <span>{current.instagram}</span>
-          </div>
+          {current.instagramId && (
+            <div className="mt-1 flex items-center gap-1 text-sm text-slate-400">
+              <CiInstagram size={14} />
+              <span>{current.instagramId}</span>
+            </div>
+          )}
         </div>
 
         {/* Next button */}

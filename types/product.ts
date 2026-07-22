@@ -82,6 +82,7 @@ export interface ProductListParams {
   sort?: "price-asc" | "price-desc" | "rating" | "newest";
   page?: number;
   limit?: number;
+  bestSeller?: boolean;
 }
 
 export interface ProductListResponse {

@@ -235,6 +235,8 @@ const DeliveryAddressStep: React.FC<{
   onToggleAddNew: () => void;
   newAddress: AddressPayload;
   onChangeNewAddress: (field: keyof AddressPayload, value: string) => void;
+  onSaveNewAddress: () => void;
+  isSavingAddress: boolean;
 }> = ({
   addresses,
   isLoading,
@@ -244,6 +246,8 @@ const DeliveryAddressStep: React.FC<{
   onToggleAddNew,
   newAddress,
   onChangeNewAddress,
+  onSaveNewAddress,
+  isSavingAddress,
 }) => {
   return (
     <div>
@@ -279,15 +283,22 @@ const DeliveryAddressStep: React.FC<{
         </button>
 
         {addingNew && (
-          <div className="pt-2">
+          <div className="pt-2 space-y-4">
             <NewAddressForm value={newAddress} onChange={onChangeNewAddress} />
+            <button
+              type="button"
+              onClick={onSaveNewAddress}
+              disabled={isSavingAddress}
+              className="rounded-md bg-neutral-900 text-white text-sm font-semibold px-6 py-2.5 hover:bg-neutral-800 transition-colors disabled:opacity-60"
+            >
+              {isSavingAddress ? "Saving..." : "Save Address"}
+            </button>
           </div>
         )}
       </div>
     </div>
   );
 };
-
 const ApplyCouponStep: React.FC<{
   coupon: string;
   onChangeCoupon: (value: string) => void;
@@ -523,7 +534,22 @@ const CheckoutPage: React.FC = () => {
     });
   }
 
+  function handleSaveNewAddress() {
+    createAddress.mutate(newAddress, {
+      onSuccess: (created) => {
+        setSelectedAddressId(created.id);
+        setAddingNewAddress(false);
+        setNewAddress(emptyNewAddress);
+      },
+    });
+  }
+
   function handleContinue() {
+    if (currentStep === 1 && !selectedAddressId) {
+      toast.error("Please select or save a delivery address to continue.");
+      return;
+    }
+
     setCurrentStep((prev) => Math.min(prev + 1, 3));
   }
 
@@ -534,36 +560,25 @@ const CheckoutPage: React.FC = () => {
   async function handlePlaceOrder() {
     if (!paymentMethod) return;
 
-    let shippingData: Address | AddressPayload | null = null;
-    if (addingNewAddress) {
-      try {
-        const created = await createAddress.mutateAsync(newAddress);
-        shippingData = created;
-      } catch {
-        return;
-      }
-    } else {
-      const selected = addresses.find((a) => a.id === selectedAddressId);
-      if (!selected) {
-        toast.error("Please select or add a delivery address.");
-        return;
-      }
-      shippingData = selected;
+    const selected = addresses.find((a) => a.id === selectedAddressId);
+    if (!selected) {
+      toast.error("Please select a delivery address.");
+      return;
     }
 
     checkout.mutate(
       {
         paymentMethod,
-        shippingFirstName: shippingData.firstName,
-        shippingLastName: shippingData.lastName,
-        shippingEmail: shippingData.email,
-        shippingPhone: shippingData.phone,
-        shippingCountry: shippingData.country,
-        shippingState: shippingData.state,
-        shippingCity: shippingData.city,
-        shippingZipCode: shippingData.zipCode,
-        shippingAddress1: shippingData.addressLine1,
-        shippingAddress2: shippingData.addressLine2 || undefined,
+        shippingFirstName: selected.firstName,
+        shippingLastName: selected.lastName,
+        shippingEmail: selected.email,
+        shippingPhone: selected.phone,
+        shippingCountry: selected.country,
+        shippingState: selected.state,
+        shippingCity: selected.city,
+        shippingZipCode: selected.zipCode,
+        shippingAddress1: selected.addressLine1,
+        shippingAddress2: selected.addressLine2 || undefined,
         couponCode: couponPreview?.code,
       },
       {
@@ -579,7 +594,7 @@ const CheckoutPage: React.FC = () => {
   const discount = couponPreview?.discount ?? 0;
   const total = couponPreview?.total ?? cartTotal;
 
-  const isPlacingOrder = createAddress.isPending || checkout.isPending;
+  const isPlacingOrder = checkout.isPending;
 
   if (cartLoading) {
     return (
@@ -622,6 +637,8 @@ const CheckoutPage: React.FC = () => {
                   onToggleAddNew={handleToggleAddNew}
                   newAddress={newAddress}
                   onChangeNewAddress={handleNewAddressChange}
+                  onSaveNewAddress={handleSaveNewAddress}
+                  isSavingAddress={createAddress.isPending}
                 />
               )}
               {currentStep === 2 && (

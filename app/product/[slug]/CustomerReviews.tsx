@@ -44,7 +44,7 @@ const ReviewForm: React.FC<{ slug: string; onDone: () => void }> = ({
 
   const createReview = useCreateReview(slug);
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!comment.trim()) {

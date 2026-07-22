@@ -31,15 +31,16 @@ import { useCartUI } from "@/contexts/cart-context";
 import { useCartSummary } from "@/hooks/useCart";
 import { useAuthModal } from "@/contexts/auth-modal-context";
 import { useMe } from "@/hooks/useAuth";
-
-const NAV_LINKS = [
-  "CRAZY DEALS",
-  "SHOP ALL",
-  "BESTSELLERS",
-  "PERFUMES",
-  "BATH & BODY",
-  "MAKEUP",
-  "SKINCARE",
+import { useSearch } from "@/contexts/search-context";
+import { useRouter } from "next/navigation";
+const NAV_ITEMS = [
+  { title: "CRAZY DEALS", link: "#Crazy-deals" },
+  { title: "SHOP ALL", link: "/shop" },
+  { title: "BESTSELLERS", link: "#best-sellers" },
+  { title: "PERFUMES", link: "#" },
+  { title: "BATH & BODY", link: "#" },
+  { title: "MAKEUP", link: "#" },
+  { title: "SKINCARE", link: "#" },
 ];
 
 type MenuItem = {
@@ -135,7 +136,7 @@ function MobileMenu() {
         <div className="px-5">
           <button
             type="button"
-            className="w-full rounded-md bg-coral py-3 text-sm font-medium text-coral-foreground transition-opacity hover:opacity-90"
+            className="w-full rounded-md bg-destructive py-3 text-sm font-medium text-coral-foreground transition-opacity hover:opacity-90"
           >
             Download App
           </button>
@@ -199,24 +200,49 @@ export default function Navbar() {
     }
   }
 
+  const { openSearch, setQuery: setSearchQuery } = useSearch();
+  const router = useRouter();
+
+  function handleSearchFocus() {
+    openSearch();
+    setSearchQuery("");
+  }
+
+  function handleSearchSubmit(
+    e: React.SyntheticEvent<HTMLFormElement>,
+    value: string,
+  ) {
+    e.preventDefault();
+
+    if (!value.trim()) return;
+    router.push(`/shop?search=${encodeURIComponent(value.trim())}`);
+  }
+
   return (
     <header className="w-full border-b border-border bg-background">
       {/* ===== Desktop top bar (md and up) ===== */}
       <div className="mx-auto hidden max-w-[1400px] grid-cols-3 items-center px-6 py-5 md:grid">
         {/* Left: search */}
         <div className="flex items-center">
-          <label className="flex w-full max-w-xs items-center gap-2 border-b border-foreground pb-1">
+          <form
+            onSubmit={(e) =>
+              handleSearchSubmit(e, (e.target as HTMLFormElement).search.value)
+            }
+            className="flex w-full max-w-xs items-center gap-2 border-b border-foreground pb-1"
+          >
             <Search
               className="h-4 w-4 shrink-0 text-foreground"
               aria-hidden="true"
             />
             <input
+              name="search"
               type="search"
+              onFocus={handleSearchFocus}
               placeholder="search ..."
               aria-label="Search products"
               className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
-          </label>
+          </form>
         </div>
 
         {/* Center: logo */}
@@ -269,18 +295,25 @@ export default function Navbar() {
 
       {/* ===== Mobile search bar (below md) ===== */}
       <div className="border-border px-4 py-1 md:hidden">
-        <label className="flex w-full items-center gap-2 border-b border-foreground pb-1">
+        <form
+          onSubmit={(e) =>
+            handleSearchSubmit(e, (e.target as HTMLFormElement).search.value)
+          }
+          className="flex w-full max-w-xs items-center gap-2 border-b border-foreground pb-1"
+        >
           <Search
             className="h-4 w-4 shrink-0 text-foreground"
             aria-hidden="true"
           />
           <input
+            name="search"
             type="search"
-            placeholder="search for your favorite products ..."
+            onFocus={handleSearchFocus}
+            placeholder="search ..."
             aria-label="Search products"
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
-        </label>
+        </form>{" "}
       </div>
 
       {/* ===== Desktop nav links (md and up) ===== */}
@@ -289,13 +322,13 @@ export default function Navbar() {
         className="hidden border-t border-border md:block"
       >
         <ul className="mx-auto flex max-w-[1400px] items-center justify-center gap-12 px-6 py-3 lg:gap-16 xl:gap-20">
-          {NAV_LINKS.map((link) => (
-            <li key={link}>
+          {NAV_ITEMS.map((item) => (
+            <li key={item.title}>
               <a
-                href="#"
+                href={item.link}
                 className="relative inline-block text-xs font-medium tracking-wide text-foreground/80 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-foreground after:transition-transform after:duration-300 after:ease-out hover:text-foreground hover:after:scale-x-100"
               >
-                {link}
+                {item.title}
               </a>
             </li>
           ))}

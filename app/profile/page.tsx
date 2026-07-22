@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   User as UserIcon,
   Package,
-  Undo2,
   Lock,
   LogOut,
   Camera,
@@ -13,6 +12,7 @@ import {
   EyeOff,
   ChevronRight,
   MapPin,
+  Search,
 } from "lucide-react";
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -46,107 +46,10 @@ import {
   useCreateAddress,
   useUpdateAddress,
 } from "@/hooks/useAddresses";
-
-/* ---------------------------------- Types ---------------------------------- */
-
-type OrderStatus = "Delivered" | "Shipped" | "Processing" | "Cancelled";
-type RefundStatus = "Refunded" | "Processing";
-
-interface Order {
-  id: string;
-  date: string;
-  itemsCount: number;
-  total: number;
-  status: OrderStatus;
-}
-
-interface Refund {
-  id: string;
-  date: string;
-  amount: number;
-  status: RefundStatus;
-  reason: string;
-}
-
-/* --------------------------------- Mock Data -------------------------------- */
-
-const orders: Order[] = [
-  {
-    id: "VC-451678",
-    date: "Nov 26, 2026",
-    itemsCount: 2,
-    total: 404.0,
-    status: "Delivered",
-  },
-  {
-    id: "VC-448213",
-    date: "Oct 14, 2026",
-    itemsCount: 1,
-    total: 210.0,
-    status: "Shipped",
-  },
-  {
-    id: "VC-445590",
-    date: "Sep 20, 2026",
-    itemsCount: 3,
-    total: 612.5,
-    status: "Processing",
-  },
-  {
-    id: "VC-439087",
-    date: "Sep 2, 2026",
-    itemsCount: 1,
-    total: 128.0,
-    status: "Cancelled",
-  },
-];
-
-const refunds: Refund[] = [
-  {
-    id: "VC-439087",
-    date: "Sep 10, 2026",
-    amount: 128.0,
-    status: "Refunded",
-    reason: "Order cancelled before shipping",
-  },
-  {
-    id: "VC-421056",
-    date: "Aug 1, 2026",
-    amount: 75.0,
-    status: "Processing",
-    reason: "Item damaged on arrival",
-  },
-];
+import { useOrders } from "@/hooks/useOrders";
+import type { Order } from "@/types/order";
 
 const labelClass = "text-sm font-medium text-foreground mb-1.5 block";
-
-/* ------------------------------ Status Badges ------------------------------ */
-
-function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  const styles: Record<OrderStatus, string> = {
-    Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Shipped: "bg-blue-50 text-blue-700 border-blue-200",
-    Processing: "bg-amber-50 text-amber-700 border-amber-200",
-    Cancelled: "bg-red-50 text-red-700 border-red-200",
-  };
-  return (
-    <Badge variant="outline" className={`${styles[status]} font-medium`}>
-      {status}
-    </Badge>
-  );
-}
-
-function RefundStatusBadge({ status }: { status: RefundStatus }) {
-  const styles: Record<RefundStatus, string> = {
-    Refunded: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Processing: "bg-amber-50 text-amber-700 border-amber-200",
-  };
-  return (
-    <Badge variant="outline" className={`${styles[status]} font-medium`}>
-      {status}
-    </Badge>
-  );
-}
 
 /* ------------------------------ Profile Header ------------------------------ */
 
@@ -194,7 +97,7 @@ function ProfileHeaderCard({ user }: { user: User | null }) {
 const NAV_ITEMS = [
   { value: "profile", label: "My Profile", icon: UserIcon },
   { value: "orders", label: "My Orders", icon: Package },
-  { value: "refunds", label: "Refunded Orders", icon: Undo2 },
+  { value: "track", label: "Track Order", icon: Search },
   { value: "security", label: "Change Password", icon: Lock },
 ];
 
@@ -497,7 +400,7 @@ function ProfileInfoTab({ user }: { user: User | null }) {
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="w-full bg-coral text-coral-foreground hover:opacity-90 sm:w-auto"
+            className="w-full bg-destructive text-coral-foreground hover:opacity-90 sm:w-auto"
           >
             {saving ? "Saving..." : "Save Changes"}
           </Button>
@@ -509,7 +412,53 @@ function ProfileInfoTab({ user }: { user: User | null }) {
 
 /* --------------------------------- Orders Tab -------------------------------- */
 
+import Link from "next/link";
+
+const STATUS_LABELS: Record<Order["status"], string> = {
+  PENDING: "Pending",
+  PROCESSING: "Processing",
+  PAID: "paid",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+};
+
+function OrderStatusBadge({ status }: { status: Order["status"] }) {
+  const styles: Record<Order["status"], string> = {
+    PENDING: "bg-pink-50 text-pink-700 border-pink-200",
+    PROCESSING: "bg-solid-50 text-solid-700 border-solid-200",
+    PAID: "bg-amber-50 text-amber-700 border-amber-200",
+    SHIPPED: "bg-blue-50 text-blue-700 border-blue-200",
+    DELIVERED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    CANCELLED: "bg-red-50 text-red-700 border-red-200",
+  };
+  return (
+    <Badge variant="outline" className={`${styles[status]} font-medium`}>
+      {STATUS_LABELS[status]}
+    </Badge>
+  );
+}
+
 function OrdersTab() {
+  const { data: orders, isLoading } = useOrders();
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-serif text-xl font-semibold">
+            My Orders
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Loading...
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -518,95 +467,137 @@ function OrdersTab() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {orders.map((order) => (
-          <div
-            key={order.id}
-            className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-start gap-3 sm:items-center">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                <Package size={17} strokeWidth={1.75} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {order.id}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {order.date} &bull; {order.itemsCount}{" "}
-                  {order.itemsCount === 1 ? "item" : "items"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 sm:justify-end">
-              <OrderStatusBadge status={order.status} />
-              <span className="text-sm font-semibold text-foreground w-16 text-right shrink-0">
-                ${order.total.toFixed(2)}
-              </span>
-              <button
-                type="button"
-                aria-label="View order details"
-                className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-/* -------------------------------- Refunds Tab -------------------------------- */
-
-function RefundsTab() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-serif text-xl font-semibold">
-          Refunded Orders
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {refunds.length === 0 ? (
+        {!orders || orders.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            You have no refund requests.
+            You have no orders yet.
           </p>
         ) : (
-          refunds.map((refund) => (
-            <div
-              key={refund.id}
-              className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+          orders.map((order) => (
+            <Link
+              key={order.id}
+              href={`/order?id=${order.id}`}
+              className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between hover:bg-muted/40 transition-colors"
             >
               <div className="flex items-start gap-3 sm:items-center">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <Undo2 size={17} strokeWidth={1.75} />
+                  <Package size={17} strokeWidth={1.75} />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    {refund.id}
+                    {order.orderNumber}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {refund.date} &bull; {refund.reason}
+                    {new Date(order.createdAt).toLocaleDateString()} &bull;{" "}
+                    {order.items.length}
+                    {order.items.length === 1 ? "item" : "items"}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-4 sm:justify-end">
-                <RefundStatusBadge status={refund.status} />
+                <OrderStatusBadge status={order.status} />
                 <span className="text-sm font-semibold text-foreground w-16 text-right shrink-0">
-                  ${refund.amount.toFixed(2)}
+                  ${order.total.toFixed(2)}
                 </span>
+                <ChevronRight
+                  size={18}
+                  className="text-muted-foreground shrink-0"
+                />
               </div>
-            </div>
+            </Link>
           ))
         )}
       </CardContent>
     </Card>
   );
 }
+/* -------------------------------- TrackOrder Tab -------------------------------- */
 
+function TrackOrderTab() {
+  const { data: orders, isLoading } = useOrders();
+  const [query, setQuery] = useState("");
+  const [searched, setSearched] = useState(false);
+
+  const match = orders?.find(
+    (order) => order.orderNumber.toLowerCase() === query.trim().toLowerCase(),
+  );
+
+  function handleTrack() {
+    setSearched(true);
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-serif text-xl font-semibold">
+          Track Your Order
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="max-w-md space-y-3">
+          <Label htmlFor="order-number" className={labelClass}>
+            Order Number
+          </Label>
+
+          <div className="relative">
+            <Search
+              className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={2}
+            />
+            <Input
+              id="order-number"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSearched(false);
+              }}
+              placeholder="Enter your order number"
+              className="h-12 pl-12"
+            />
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Enter the order number from your confirmation email
+          </p>
+
+          <Button
+            onClick={handleTrack}
+            disabled={isLoading || !query.trim()}
+            className="mt-2 w-full bg-destructive text-coral-foreground hover:opacity-90"
+          >
+            {isLoading ? "Loading..." : "Track order"}
+          </Button>
+
+          {searched && !match && (
+            <p className="text-sm text-red-600">
+              No order found with this number.
+            </p>
+          )}
+
+          {searched && match && (
+            <div className="mt-4 rounded-lg border border-border p-4">
+              <p className="text-sm font-semibold text-foreground">
+                {match.orderNumber}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {new Date(match.createdAt).toLocaleDateString()} &bull;{" "}
+                {match.items.length}{" "}
+                {match.items.length === 1 ? "item" : "items"} &bull; $
+                {match.total.toFixed(2)}
+              </p>
+              <Link
+                href={`/order?id=${match.id}`}
+                className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-2 hover:opacity-70"
+              >
+                View order details
+              </Link>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 /* ------------------------------ Password Field ------------------------------- */
 
 function PasswordField({
@@ -718,7 +709,7 @@ function SecurityTab() {
 
           <Button
             onClick={handleUpdatePassword}
-            className="w-full bg-coral text-coral-foreground hover:opacity-90 sm:w-auto"
+            className="w-full bg-destructive text-coral-foreground hover:opacity-90 sm:w-auto"
           >
             Update Password
           </Button>
@@ -770,8 +761,8 @@ export default function MyProfilePage() {
               <TabsContent value="orders" className="mt-0">
                 <OrdersTab />
               </TabsContent>
-              <TabsContent value="refunds" className="mt-0">
-                <RefundsTab />
+              <TabsContent value="track" className="mt-0">
+                <TrackOrderTab />
               </TabsContent>
               <TabsContent value="security" className="mt-0">
                 <SecurityTab />

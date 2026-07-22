@@ -218,6 +218,8 @@ export function ProductFilterProvider({ children }: { children: ReactNode }) {
         setDraftPriceRange,
         toggleDraftCategory,
         toggleDraftBrand,
+        toggleDraftGender,
+        resetGenderDraft,
         toggleDraftAvailability,
         resetPriceDraft,
         resetCategoryDraft,

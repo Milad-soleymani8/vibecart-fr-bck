@@ -28,7 +28,7 @@ export function getProducts(params: ProductListParams = {}) {
   if (params.sort) searchParams.set("sort", params.sort);
   if (params.page) searchParams.set("page", String(params.page));
   if (params.limit) searchParams.set("limit", String(params.limit));
-
+  if (params.bestSeller) searchParams.set("bestSeller", "true");
   const query = searchParams.toString();
 
   return apiFetch<ProductListResponse>(

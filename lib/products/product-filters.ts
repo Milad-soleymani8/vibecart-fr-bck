@@ -16,6 +16,7 @@ export function buildProductFilters(
   const gender = searchParams.get("gender");
   const search = searchParams.get("search");
   const availability = searchParams.get("availability");
+  const isBestSeller = searchParams.get("bestSeller");
 
   const categorySlugs = [
     ...(searchParams.get("category") ? [searchParams.get("category")!] : []),
@@ -78,5 +79,7 @@ export function buildProductFilters(
     ...(availability === "out-of-stock" && {
       variants: { none: { isActive: true, stock: { gt: 0 } } },
     }),
+
+    ...(isBestSeller === "true" && { isBestSeller: true }),
   };
 }

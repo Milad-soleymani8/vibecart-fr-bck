@@ -1,53 +1,45 @@
-import React from "react";
+"use client";
+import Link from "next/link";
+import { useCategories } from "@/hooks/useCategories";
 
-interface Category {
-  name: string;
-  image: string;
-}
+const LuxuryCategories = () => {
+  const { data: categories, isPending } = useCategories();
+  const featured = categories?.filter((c) => c.isFeatured && c.isActive) ?? [];
 
-const categories: Category[] = [
-  {
-    name: "COSMETICS",
-    image: "/images/categories/cosmetics.jpg",
-  },
-  {
-    name: "SKINCARE",
-    image: "/images/categories/skin-care.jpg",
-  },
-  {
-    name: "LUXURY PERFUMES",
-    image: "/images/categories/luxury-perfume.jpg",
-  },
-  {
-    name: "BATH & BODY",
-    image: "/images/categories/bath-body.jpg",
-  },
-  {
-    name: "SKIN DEODORANTS",
-    image: "/images/categories/skin-deodorant.jpg",
-  },
-  {
-    name: "GIFT SETS",
-    image: "/images/categories/gift-set.jpg",
-  },
-];
+  if (isPending) {
+    return (
+      <section className="w-full bg-white py-12 px-4 sm:px-6 lg:px-10">
+        <div className="h-8 w-64 mx-auto mb-10 bg-neutral-100 animate-pulse rounded" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-8 max-w-7xl mx-auto">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="aspect-square bg-neutral-100 animate-pulse rounded-sm"
+            />
+          ))}
+        </div>
+      </section>
+    );
+  }
 
-const LuxuryCategories: React.FC = () => {
+  if (featured.length === 0) return null;
+
   return (
     <section className="w-full bg-white py-12 px-4 sm:px-6 lg:px-10">
       <h2 className="text-center font-serif font-bold text-2xl lg:text-[26px] tracking-tight text-neutral-900 mb-10">
         LUXURY CATEGORIES
       </h2>
 
-      <div className=" grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-8 lg:gap-x-6 max-w-7xl mx-auto justify-items-center">
-        {categories.map((category) => (
-          <div
-            key={category.name}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-8 lg:gap-x-6 max-w-7xl mx-auto justify-items-center">
+        {featured.map((category) => (
+          <Link
+            key={category.id}
+            href={`/shop?category=${category.slug}`}
             className="flex flex-col items-center text-center group cursor-pointer"
           >
-            <div className="aspect-square overflow-hidden rounded-sm bg-neutral-100">
+            <div className="aspect-square overflow-hidden rounded-sm bg-neutral-100 w-full">
               <img
-                src={category.image}
+                src={category.image ?? ""}
                 alt={category.name}
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
@@ -55,7 +47,7 @@ const LuxuryCategories: React.FC = () => {
             <p className="mt-4 font-serif text-sm sm:text-base tracking-wide text-neutral-900">
               {category.name}
             </p>
-          </div>
+          </Link>
         ))}
       </div>
     </section>
