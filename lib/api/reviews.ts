@@ -1,4 +1,6 @@
 import type { Review, ReviewSummary, CreateReviewInput } from "@/types/review";
+import { apiFetch } from "./client";
+import type { AdminReview, ReviewStatus } from "@/types/review";
 
 async function handleResponse<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => null);
@@ -37,4 +39,19 @@ export async function createReview(
   });
 
   return handleResponse<Review>(res);
+}
+
+export function getAllReviews() {
+  return apiFetch<AdminReview[]>("/api/reviews");
+}
+
+export function updateReviewStatus(id: string, status: ReviewStatus) {
+  return apiFetch<AdminReview>(`/api/reviews/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function deleteReview(id: string) {
+  return apiFetch<AdminReview>(`/api/reviews/${id}`, { method: "DELETE" });
 }

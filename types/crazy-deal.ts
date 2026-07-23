@@ -9,9 +9,7 @@ export interface CrazyDeal {
   buttonUrl: string | null;
   isActive: boolean;
   sortOrder: number;
-  startsAt: string | null;
-  expiresAt: string | null;
   productId: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
+
+export type CrazyDealInput = Omit<CrazyDeal, "id">;

@@ -8,6 +8,6 @@ export interface SpecialCombo {
   buttonUrl: string | null;
   isActive: boolean;
   sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
 }
+
+export type SpecialComboInput = Omit<SpecialCombo, "id">;

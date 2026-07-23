@@ -1,6 +1,6 @@
-import { apiFetch } from "./client";
-import type { Testimonial } from "@/types/testimonial";
+import { createContentApi } from "./content-crud";
+import type { Testimonial, TestimonialInput } from "@/types/testimonial";
 
-export function getActiveTestimonials() {
-  return apiFetch<Testimonial[]>("/api/testimonials");
-}
+export const testimonialApi = createContentApi<Testimonial, TestimonialInput>(
+  "/api/testimonials",
+);

@@ -10,6 +10,7 @@ export interface User {
   role: Role;
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface LoginUser {
@@ -36,4 +37,19 @@ export interface RegisterPayload {
   email: string;
   password: string;
   phone?: string;
+}
+
+export interface UserListResponse {
+  data: User[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface UserUpdateInput {
+  role?: Role;
+  isActive?: boolean;
 }

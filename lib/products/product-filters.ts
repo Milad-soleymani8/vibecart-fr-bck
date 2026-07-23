@@ -10,6 +10,7 @@ function parseListParam(value: string | null): string[] {
 
 export function buildProductFilters(
   searchParams: URLSearchParams,
+  options: { includeInactive?: boolean } = {},
 ): Prisma.ProductWhereInput {
   const categoryId = searchParams.get("categoryId");
   const excludeId = searchParams.get("excludeId");
@@ -28,6 +29,15 @@ export function buildProductFilters(
     ...parseListParam(searchParams.get("brands")),
   ];
 
+  const genderValues = [
+    ...(gender && Object.values(Gender).includes(gender as Gender)
+      ? [gender as Gender]
+      : []),
+    ...parseListParam(searchParams.get("genders")).filter((g) =>
+      Object.values(Gender).includes(g as Gender),
+    ),
+  ] as Gender[];
+
   const minPrice = searchParams.get("minPrice")
     ? Number(searchParams.get("minPrice"))
     : undefined;
@@ -35,12 +45,8 @@ export function buildProductFilters(
   const maxPrice = searchParams.get("maxPrice")
     ? Number(searchParams.get("maxPrice"))
     : undefined;
-  const genderValues = parseListParam(searchParams.get("genders")).filter((g) =>
-    Object.values(Gender).includes(g as Gender),
-  ) as Gender[];
-  return {
-    isActive: true,
 
+  return {
     ...(categoryId && { categoryId }),
 
     ...(categorySlugs.length > 0 && {
@@ -56,6 +62,7 @@ export function buildProductFilters(
     ...(genderValues.length > 0 && {
       gender: { in: genderValues },
     }),
+
     ...(search && {
       OR: [
         { title: { contains: search, mode: "insensitive" } },
@@ -81,5 +88,7 @@ export function buildProductFilters(
     }),
 
     ...(isBestSeller === "true" && { isBestSeller: true }),
+
+    ...(!options.includeInactive && { isActive: true }),
   };
 }

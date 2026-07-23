@@ -4,7 +4,7 @@ import { CouponType } from "@/lib/generated/prisma/client";
 
 export const createCouponSchema = z.object({
   code: z.string().trim().min(3),
-  type: z.nativeEnum(CouponType),
+  type: z.enum(CouponType),
   value: z.number().positive(),
   minimumOrderAmount: z.number().positive().optional(),
   maximumDiscount: z.number().positive().optional(),

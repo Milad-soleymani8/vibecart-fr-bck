@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { createProductSchema } from "@/lib/validations/product";
+import { updateProductSchema } from "@/lib/validations/product";
 
 import { formatProduct } from "@/lib/products/format-product";
 import { getProductBySlug } from "@/lib/products/get-product-by-slug";
@@ -8,6 +8,7 @@ import { updateProduct } from "@/lib/products/update-product";
 import { deleteProduct } from "@/lib/products/delete-product";
 import { getCurrentAdminOrThrow } from "@/lib/auth";
 import { formatZodError } from "@/lib/validations/format-zod-error";
+import { AppError } from "@/lib/errors";
 
 type RouteContext = {
   params: Promise<{
@@ -52,7 +53,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     await getCurrentAdminOrThrow();
     const { slug } = await params;
 
-    const parsed = createProductSchema.safeParse(await request.json());
+    const parsed = updateProductSchema.safeParse(await request.json());
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -74,8 +75,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
     return NextResponse.json(formatProduct(product));
   } catch (error) {
-    console.error("UPDATE_PRODUCT_ERROR:", error);
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
 
+    console.error("UPDATE_PRODUCT_ERROR:", error);
     return NextResponse.json(
       { message: "Internal Server Error" },
       { status: 500 },

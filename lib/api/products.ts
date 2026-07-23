@@ -39,3 +39,29 @@ export function getProducts(params: ProductListParams = {}) {
 export function getProductBySlug(slug: string) {
   return apiFetch<Product>(`/api/products/${slug}`);
 }
+
+export function updateProduct(
+  slug: string,
+  data: Partial<{
+    isBestSeller: boolean;
+    isFeatured: boolean;
+    isActive: boolean;
+  }>,
+) {
+  return apiFetch<Product>(`/api/products/${slug}`, {
+    method: "PATCH",
+    body: data,
+  });
+}
+
+export function getAllProductsAdmin(params: ProductListParams = {}) {
+  const searchParams = new URLSearchParams();
+  searchParams.set("all", "true");
+  if (params.search) searchParams.set("search", params.search);
+  if (params.page) searchParams.set("page", String(params.page));
+  if (params.limit) searchParams.set("limit", String(params.limit));
+
+  return apiFetch<ProductListResponse>(
+    `/api/products?${searchParams.toString()}`,
+  );
+}

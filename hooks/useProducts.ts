@@ -1,7 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { getProducts, getProductBySlug } from "@/lib/api/products";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getProducts,
+  getProductBySlug,
+  getAllProductsAdmin,
+  updateProduct,
+} from "@/lib/api/products";
 import type { ProductListParams } from "@/types/product";
 
 export const productKeys = {
@@ -23,5 +28,30 @@ export function useProduct(slug: string) {
     queryKey: productKeys.detail(slug),
     queryFn: () => getProductBySlug(slug),
     enabled: !!slug,
+  });
+}
+export function useAllProductsAdmin(params: ProductListParams = {}) {
+  return useQuery({
+    queryKey: [...productKeys.all, "admin", params],
+    queryFn: () => getAllProductsAdmin(params),
+  });
+}
+
+export function useToggleProductFlag() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      slug,
+      field,
+      value,
+    }: {
+      slug: string;
+      field: "isBestSeller" | "isFeatured" | "isActive";
+      value: boolean;
+    }) => updateProduct(slug, { [field]: value }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
+    },
   });
 }

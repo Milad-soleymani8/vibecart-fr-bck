@@ -1,10 +1,11 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { getActiveSpecialCombos } from "@/lib/api/special-combos";
+import { createContentHooks } from "@/lib/hooks/create-content-hooks";
+import { specialComboApi } from "@/lib/api/special-combos";
 
-export function useActiveSpecialCombos() {
-  return useQuery({
-    queryKey: ["special-combos", "active"],
-    queryFn: getActiveSpecialCombos,
-  });
-}
+export const {
+  useActive: useActiveSpecialCombos,
+  useAll: useAllSpecialCombos,
+  useCreate: useCreateSpecialCombo,
+  useUpdate: useUpdateSpecialCombo,
+  useDelete: useDeleteSpecialCombo,
+} = createContentHooks("special-combos", specialComboApi);

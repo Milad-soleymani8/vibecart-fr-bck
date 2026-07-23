@@ -25,3 +25,20 @@ export interface CreateReviewInput {
   title?: string;
   comment: string;
 }
+
+export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface AdminReview {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  verified: boolean;
+  status: ReviewStatus;
+  userId: string;
+  productId: string;
+  user: { firstName: string; lastName: string; email: string };
+  product: { title: string; slug: string };
+  createdAt: string;
+  updatedAt: string;
+}

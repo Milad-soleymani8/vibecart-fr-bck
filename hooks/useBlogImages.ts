@@ -1,10 +1,11 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { getActiveBlogImages } from "@/lib/api/blog-images";
+import { createContentHooks } from "@/lib/hooks/create-content-hooks";
+import { blogImageApi } from "@/lib/api/blog-images";
 
-export function useActiveBlogImages() {
-  return useQuery({
-    queryKey: ["blog-images", "active"],
-    queryFn: getActiveBlogImages,
-  });
-}
+export const {
+  useActive: useActiveBlogImages,
+  useAll: useAllBlogImages,
+  useCreate: useCreateBlogImage,
+  useUpdate: useUpdateBlogImage,
+  useDelete: useDeleteBlogImage,
+} = createContentHooks("blog-images", blogImageApi);

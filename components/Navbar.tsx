@@ -14,6 +14,7 @@ import {
   Store,
   ThumbsUp,
   Truck,
+  LayoutDashboard,
   User as UserIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -33,6 +34,8 @@ import { useAuthModal } from "@/contexts/auth-modal-context";
 import { useMe } from "@/hooks/useAuth";
 import { useSearch } from "@/contexts/search-context";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+
 const NAV_ITEMS = [
   { title: "CRAZY DEALS", link: "#Crazy-deals" },
   { title: "SHOP ALL", link: "/shop" },
@@ -192,6 +195,8 @@ export default function Navbar() {
   const { openAuthModal } = useAuthModal();
   const { data: user } = useMe();
 
+  const isAdmin = user?.role === "ADMIN";
+
   function handleAccountClick() {
     if (user) {
       window.location.href = "/profile";
@@ -255,8 +260,18 @@ export default function Navbar() {
           </a>
         </div>
 
-        {/* Right: account + cart */}
-        <div className="flex items-center justify-end">
+        {/* Right: admin + account + cart */}
+        <div className="flex items-center justify-end gap-3">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              title="Admin Panel"
+              className="flex items-center justify-center rounded-md p-1.5 text-foreground/80 transition-colors hover:bg-foreground/5 hover:text-foreground"
+            >
+              <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+              <span className="sr-only">Admin Panel</span>
+            </Link>
+          )}
           <ActionIcons
             cartCount={cartCount}
             onCartClick={() => setCartOpen(true)}
@@ -281,9 +296,18 @@ export default function Navbar() {
             VIBECART
           </a>
         </div>
-        {/* Right: account + cart */}
-        {/* Right: account + cart */}
-        <div className="flex items-center justify-end">
+        {/* Right: admin + account + cart */}
+        <div className="flex items-center justify-end gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              title="Admin Panel"
+              className="flex items-center justify-center rounded-md p-1.5 text-foreground/80 transition-colors hover:bg-foreground/5 hover:text-foreground"
+            >
+              <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+              <span className="sr-only">Admin Panel</span>
+            </Link>
+          )}
           <ActionIcons
             cartCount={cartCount}
             onCartClick={() => setCartOpen(true)}
@@ -313,7 +337,7 @@ export default function Navbar() {
             aria-label="Search products"
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
-        </form>{" "}
+        </form>
       </div>
 
       {/* ===== Desktop nav links (md and up) ===== */}

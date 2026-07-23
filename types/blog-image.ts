@@ -1,11 +1,11 @@
 export interface BlogImage {
   id: string;
-  image: string;
   key: string;
+  image: string;
   alt: string | null;
   link: string | null;
   isActive: boolean;
   sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
 }
+
+export type BlogImageInput = Omit<BlogImage, "id">;

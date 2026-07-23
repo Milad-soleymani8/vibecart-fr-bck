@@ -1,6 +1,6 @@
-import { apiFetch } from "./client";
-import type { BlogImage } from "@/types/blog-image";
+import { createContentApi } from "./content-crud";
+import type { BlogImage, BlogImageInput } from "@/types/blog-image";
 
-export function getActiveBlogImages() {
-  return apiFetch<BlogImage[]>("/api/blog-images");
-}
+export const blogImageApi = createContentApi<BlogImage, BlogImageInput>(
+  "/api/blog-images",
+);

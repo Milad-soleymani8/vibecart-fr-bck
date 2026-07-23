@@ -1,6 +1,7 @@
-import { apiFetch } from "./client";
-import type { SpecialCombo } from "@/types/special-combo";
+import { createContentApi } from "./content-crud";
+import type { SpecialCombo, SpecialComboInput } from "@/types/special-combo";
 
-export function getActiveSpecialCombos() {
-  return apiFetch<SpecialCombo[]>("/api/special-combos");
-}
+export const specialComboApi = createContentApi<
+  SpecialCombo,
+  SpecialComboInput
+>("/api/special-combos");

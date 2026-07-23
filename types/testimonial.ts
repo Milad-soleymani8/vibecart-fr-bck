@@ -8,6 +8,6 @@ export interface Testimonial {
   comment: string;
   isActive: boolean;
   sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
 }
+
+export type TestimonialInput = Omit<Testimonial, "id">;

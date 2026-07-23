@@ -17,12 +17,19 @@ import { formatZodError } from "@/lib/validations/format-zod-error";
 export async function GET(request: NextRequest) {
   try {
     const searchParams = new URL(request.url).searchParams;
+    const isAdminRequest = searchParams.get("all") === "true";
+
+    if (isAdminRequest) {
+      await getCurrentAdminOrThrow();
+    }
 
     const page = Math.max(Number(searchParams.get("page")) || 1, 1);
     const limit = Math.min(Number(searchParams.get("limit")) || 12, 50);
     const skip = (page - 1) * limit;
 
-    const where = buildProductFilters(searchParams);
+    const where = buildProductFilters(searchParams, {
+      includeInactive: isAdminRequest,
+    });
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
@@ -37,14 +44,15 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       data: products.map(formatProduct),
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status },
+      );
+    }
     console.error("GET_PRODUCTS_ERROR:", error);
     return NextResponse.json(
       { message: "Internal Server Error" },
