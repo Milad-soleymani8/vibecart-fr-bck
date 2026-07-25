@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentAdminOrThrow } from "@/lib/auth";
-import { upsertSiteSetting } from "@/lib/site-settings/upsert-site-setting";
+import { upsertSiteSetting } from "@/lib/site-settings/upsert-site-SiteSetting";
 import { upsertSiteSettingSchema } from "@/lib/validations/site-setting";
 import { AppError } from "@/lib/errors";
 import { formatZodError } from "@/lib/validations/format-zod-error";

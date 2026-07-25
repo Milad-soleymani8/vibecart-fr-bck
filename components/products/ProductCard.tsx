@@ -30,7 +30,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <img
             src={image}
             alt={product.title}
-            className="mx-auto h-[280px] w-full object-contain transition duration-300 hover:scale-105 min-[500px]:h-[340px] md:h-[420px] md:object-cover"
+            className="mx-auto h-[280px] w-full object-contain transition duration-300 hover:scale-105 min-[500px]:h-[340px] md:h-[420px] md:object-contain"
           />
 
           {product.displayDiscountPercent > 0 && (

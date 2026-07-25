@@ -73,7 +73,7 @@ export default function AdminCrazyDealsPage() {
   const [creating, setCreating] = useState(false);
 
   function handleSubmit(values: CrazyDealInput) {
-    const payload = { ...values, productId: values.productId || undefined };
+    const payload = { ...values, productId: values.productId || null };
 
     if (editing) {
       updateItem.mutate(

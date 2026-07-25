@@ -55,3 +55,11 @@ export const createProductSchema = z.object({
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export const updateProductSchema = createProductSchema.partial();
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+export const toggleProductFlagsSchema = z.object({
+  isBestSeller: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type ToggleProductFlagsInput = z.infer<typeof toggleProductFlagsSchema>;

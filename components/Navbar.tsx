@@ -35,15 +35,17 @@ import { useMe } from "@/hooks/useAuth";
 import { useSearch } from "@/contexts/search-context";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useCategories } from "@/hooks/useCategories";
 
-const NAV_ITEMS = [
-  { title: "CRAZY DEALS", link: "#Crazy-deals" },
+const STATIC_NAV_ITEMS = [
+  { title: "CRAZY DEALS", link: "/#Crazy-deals" },
   { title: "SHOP ALL", link: "/shop" },
-  { title: "BESTSELLERS", link: "#best-sellers" },
-  { title: "PERFUMES", link: "#" },
-  { title: "BATH & BODY", link: "#" },
-  { title: "MAKEUP", link: "#" },
-  { title: "SKINCARE", link: "#" },
+  { title: "BESTSELLERS", link: "/#best-sellers" },
+];
+const STATIC_MENU_ITEMS: MenuItem[] = [
+  { label: "CRAZY DEALS", icon: BadgePercent },
+  { label: "SHOP ALL", icon: Store },
+  { label: "BESTSELLERS", icon: ThumbsUp },
 ];
 
 type MenuItem = {
@@ -51,16 +53,6 @@ type MenuItem = {
   icon: LucideIcon;
   hasChildren?: boolean;
 };
-
-const MENU_ITEMS: MenuItem[] = [
-  { label: "CRAZY DEALS", icon: BadgePercent },
-  { label: "SHOP ALL", icon: Store },
-  { label: "BESTSELLERS", icon: ThumbsUp },
-  { label: "PERFUMES", icon: SprayCan, hasChildren: true },
-  { label: "BATH & BODY", icon: Bath, hasChildren: true },
-  { label: "MAKEUP", icon: Palette },
-  { label: "SKINCARE", icon: Smile, hasChildren: true },
-];
 
 /* -------------------------------- Action Icons ------------------------------- */
 
@@ -99,11 +91,23 @@ function ActionIcons({
     </div>
   );
 }
+function clearHash() {
+  if (typeof window !== "undefined" && window.location.hash) {
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
+  }
+}
 function MobileMenu() {
   const { isOpen, setOpen, closeMenu } = useMenu();
+  const { data: categories } = useCategories();
 
+  const featuredCategories = categories ?? [];
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
+      {" "}
       <SheetTrigger
         render={
           <button
@@ -115,7 +119,6 @@ function MobileMenu() {
           </button>
         }
       ></SheetTrigger>
-
       <SheetContent
         side="left"
         className="w-[85%] max-w-sm gap-0 overflow-y-auto p-0"
@@ -165,7 +168,7 @@ function MobileMenu() {
 
         {/* Category list */}
         <nav aria-label="Mobile" className="flex flex-col px-5 pb-6">
-          {MENU_ITEMS.map(({ label, icon: Icon, hasChildren }) => (
+          {STATIC_MENU_ITEMS.map(({ label, icon: Icon }) => (
             <a
               key={label}
               href="#"
@@ -174,13 +177,25 @@ function MobileMenu() {
             >
               <Icon className="h-5 w-5 shrink-0" strokeWidth={1.5} />
               <span className="flex-1">{label}</span>
-              {hasChildren && (
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-muted-foreground"
-                  strokeWidth={1.5}
-                />
-              )}
             </a>
+          ))}
+
+          {featuredCategories.map((category) => (
+            <Link
+              key={category.id}
+              href={`/shop?categories=${category.slug}`}
+              onClick={() => {
+                clearHash();
+                closeMenu();
+              }}
+              className="flex items-center gap-4 border-b border-border py-4 text-sm font-medium tracking-wide text-foreground transition-colors hover:text-foreground/70"
+            >
+              <span className="flex-1">{category.name.toUpperCase()}</span>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                strokeWidth={1.5}
+              />
+            </Link>
           ))}
         </nav>
       </SheetContent>
@@ -223,6 +238,11 @@ export default function Navbar() {
     router.push(`/shop?search=${encodeURIComponent(value.trim())}`);
   }
 
+  const { data: categories } = useCategories();
+
+  const featuredCategories = (categories ?? []).filter(
+    (category) => category.isFeatured,
+  );
   return (
     <header className="w-full border-b border-border bg-background">
       {/* ===== Desktop top bar (md and up) ===== */}
@@ -280,7 +300,6 @@ export default function Navbar() {
           />
         </div>
       </div>
-
       {/* ===== Mobile top bar (below md) ===== */}
       <div className="grid grid-cols-3 items-center px-4 py-4 md:hidden">
         {/* Left: hamburger + sheet */}
@@ -316,7 +335,6 @@ export default function Navbar() {
           />
         </div>
       </div>
-
       {/* ===== Mobile search bar (below md) ===== */}
       <div className="border-border px-4 py-1 md:hidden">
         <form
@@ -339,14 +357,13 @@ export default function Navbar() {
           />
         </form>
       </div>
-
       {/* ===== Desktop nav links (md and up) ===== */}
       <nav
         aria-label="Primary"
         className="hidden border-t border-border md:block"
       >
         <ul className="mx-auto flex max-w-[1400px] items-center justify-center gap-12 px-6 py-3 lg:gap-16 xl:gap-20">
-          {NAV_ITEMS.map((item) => (
+          {STATIC_NAV_ITEMS.map((item) => (
             <li key={item.title}>
               <a
                 href={item.link}
@@ -356,8 +373,19 @@ export default function Navbar() {
               </a>
             </li>
           ))}
+          {featuredCategories.map((category) => (
+            <li key={category.id}>
+              <Link
+                href={`/shop?categories=${category.slug}`}
+                onClick={clearHash}
+                className="relative inline-block text-xs font-medium tracking-wide text-foreground/80 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-foreground after:transition-transform after:duration-300 after:ease-out hover:text-foreground hover:after:scale-x-100"
+              >
+                {category.name.toUpperCase()}
+              </Link>
+            </li>
+          ))}
         </ul>
-      </nav>
+      </nav>{" "}
     </header>
   );
 }

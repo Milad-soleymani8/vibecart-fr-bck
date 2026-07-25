@@ -4,6 +4,7 @@ import type {
   ProductListParams,
   ProductListResponse,
 } from "@/types/product";
+import type { ProductInput } from "@/types/admin-product";
 
 export function getProducts(params: ProductListParams = {}) {
   const searchParams = new URLSearchParams();
@@ -64,4 +65,19 @@ export function getAllProductsAdmin(params: ProductListParams = {}) {
   return apiFetch<ProductListResponse>(
     `/api/products?${searchParams.toString()}`,
   );
+}
+
+export function createProduct(data: ProductInput) {
+  return apiFetch<Product>("/api/products", { method: "POST", body: data });
+}
+
+export function replaceProduct(slug: string, data: ProductInput) {
+  return apiFetch<Product>(`/api/products/${slug}`, {
+    method: "PUT",
+    body: data,
+  });
+}
+
+export function deleteProduct(slug: string) {
+  return apiFetch<Product>(`/api/products/${slug}`, { method: "DELETE" });
 }

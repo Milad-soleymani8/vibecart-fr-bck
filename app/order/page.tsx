@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useOrder } from "@/hooks/useOrders";
@@ -195,7 +195,7 @@ const BillDetails: React.FC<{ order: Order }> = ({ order }) => {
   );
 };
 
-const OrderSuccessPage: React.FC = () => {
+const OrderSuccessContent: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("id") ?? "";
@@ -256,4 +256,16 @@ const OrderSuccessPage: React.FC = () => {
   );
 };
 
-export default OrderSuccessPage;
+export default function OrderSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <p className="text-sm text-neutral-500">Loading...</p>
+        </div>
+      }
+    >
+      <OrderSuccessContent />
+    </Suspense>
+  );
+}

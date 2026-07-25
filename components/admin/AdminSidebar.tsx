@@ -13,6 +13,7 @@ import {
   Users,
   Package,
   Star,
+  Boxes,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
     icon: MessageSquareQuote,
   },
   { href: "/admin/blog-images", label: "Blog Images", icon: Images },
+  { href: "/admin/products", label: "Products", icon: Boxes },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/orders", label: "Orders", icon: Package },
   { href: "/admin/reviews", label: "Reviews", icon: Star },

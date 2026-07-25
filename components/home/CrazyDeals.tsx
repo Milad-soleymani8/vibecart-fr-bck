@@ -26,7 +26,7 @@ export default function CrazyDeals() {
   if (!deals || deals.length === 0) return null;
 
   return (
-    <section className="py-14 md:py-20">
+    <section id="Crazy-deals" className="py-14 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="mb-6 text-center font-serif text-2xl tracking-tight font-semibold text-[26px]">
           Crazy Deals

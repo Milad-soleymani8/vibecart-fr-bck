@@ -8,6 +8,13 @@ import {
   updateProduct,
 } from "@/lib/api/products";
 import type { ProductListParams } from "@/types/product";
+import {
+  createProduct,
+  replaceProduct,
+  deleteProduct,
+} from "@/lib/api/products";
+import type { ProductInput } from "@/types/admin-product";
+import { toast } from "sonner";
 
 export const productKeys = {
   all: ["products"] as const,
@@ -53,5 +60,54 @@ export function useToggleProductFlag() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: productKeys.all });
     },
+  });
+}
+
+export function useCreateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: ProductInput) => createProduct(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
+      toast.success("Product created.");
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create product.",
+      ),
+  });
+}
+
+export function useReplaceProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ slug, data }: { slug: string; data: ProductInput }) =>
+      replaceProduct(slug, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
+      toast.success("Product updated.");
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update product.",
+      ),
+  });
+}
+
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (slug: string) => deleteProduct(slug),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
+      toast.success("Product deleted.");
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete product.",
+      ),
   });
 }

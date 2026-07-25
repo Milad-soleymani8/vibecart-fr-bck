@@ -27,7 +27,7 @@ export default function BestSellers() {
   if (!data?.data.length) return null;
 
   return (
-    <section className="py-16 lg:py-12">
+    <section id="best-sellers" className="py-16 lg:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="mb-6 text-center font-serif text-2xl font-semibold uppercase tracking-[0.03em] lg:mb-4 lg:text-[26px]">
           BEST SELLERS
