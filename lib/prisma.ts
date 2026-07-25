@@ -11,7 +11,7 @@ export const prisma =
   new PrismaClient({
     adapter: new PrismaPg(
       new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
       }),
     ),
   });
